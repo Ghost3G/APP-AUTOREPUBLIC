@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+import { API_BASE } from '@/src/lib/api';
 
 export async function POST() {
   try {
-    const response = await fetch(`${API_URL}/setup`, {
+    const response = await fetch(`${API_BASE}/setup`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,6 +1,10 @@
 'use client';
 
+import { API_BASE } from '@/src/lib/api';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { io, Socket } from 'socket.io-client';
+
+export const socket: Socket = io(API_BASE, { autoConnect: false });
 
 export type UserRole =
   | 'SUPER_ADMIN'
@@ -32,6 +36,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function normalizeUser(raw: Record<string, unknown>): AuthUser {
+  return {
+    id: Number(raw.id ?? 0),
+    name: String(raw.name ?? ''),
+    email: String(raw.email ?? ''),
+    role: String(raw.role ?? 'ADMIN').toUpperCase() as AuthUser['role'],
+    site_affectation:
+      (raw.site_affectation as AuthUser['site_affectation']) ||
+      (raw.site as AuthUser['site_affectation']) ||
+      'Tous',
+  };
+}
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -46,10 +63,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const storedUser = localStorage.getItem('auth_user');
 
         if (storedToken && storedUser) {
+          const parsedUser = normalizeUser(JSON.parse(storedUser));
           setToken(storedToken);
-          setUser(JSON.parse(storedUser));
+          setUser(parsedUser);
+          
+          if (!socket.connected) {
+            socket.connect();
+          }
+          socket.emit('agent:login', parsedUser);
 
-          // Vérifier que le token est encore valide
           await checkAuth(storedToken);
         }
       } catch (err) {
@@ -66,21 +88,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const checkAuth = async (authToken: string) => {
     try {
-      const response = await fetch(
-        process.env.NEXT_PUBLIC_API_URL ? `${process.env.NEXT_PUBLIC_API_URL}/auth/me` : '/api/auth/me',
-        {
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-          },
-        }
-      );
+      const response = await fetch('/api/auth/me', {
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      });
 
       if (!response.ok) {
         throw new Error('Token invalide');
       }
 
       const data = await response.json();
-      setUser(data.data);
+      const verifiedUser = normalizeUser(data.user ?? {});
+      setUser(verifiedUser);
+      localStorage.setItem('auth_user', JSON.stringify(verifiedUser));
     } catch (err) {
       console.error('Erreur lors de la vérification du token:', err);
       localStorage.removeItem('auth_token');
@@ -95,11 +117,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setError(null);
       setIsLoading(true);
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
-      const loginUrl = apiUrl ? `${apiUrl}/auth/login` : '/api/auth/login';
-
-      const response = await fetch(loginUrl, {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -112,12 +132,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         throw new Error(data.message || 'Erreur de connexion');
       }
 
-      const { token: newToken, user: userData } = data.data;
+      const newToken = data.token as string;
+      const userData = normalizeUser(data.user ?? {});
 
       setToken(newToken);
       setUser(userData);
       localStorage.setItem('auth_token', newToken);
       localStorage.setItem('auth_user', JSON.stringify(userData));
+
+      if (!socket.connected) {
+        socket.connect();
+      }
+      socket.emit('agent:login', userData);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erreur lors de la connexion';
       setError(message);
@@ -131,11 +157,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       setIsLoading(true);
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
-      const logoutUrl = apiUrl ? `${apiUrl}/auth/logout` : '/api/auth/logout';
-
-      await fetch(logoutUrl, {
+      await fetch('/api/auth/logout', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -145,6 +169,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setToken(null);
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
+      socket.disconnect();
     } catch (err) {
       console.error('Erreur lors de la déconnexion:', err);
     } finally {

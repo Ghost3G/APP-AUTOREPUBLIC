@@ -1,66 +1,166 @@
+'use client';
+import { apiUrl } from '@/src/lib/api';
+
+import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
 import StatCard from '@/components/ui/StatCard';
+import AddInvoiceModal from '@/components/dashboard/AddInvoiceModal';
+import InvoicePreviewModal from '@/components/dashboard/InvoicePreviewModal';
+import { socket, useAuth } from '@/src/lib/authContext';
+import { Trash2, Eye } from 'lucide-react';
+
+interface Invoice {
+  id: number;
+  reference: string;
+  client: string;
+  amount: number;
+  status: string;
+  date: string;
+}
 
 export default function BillingPage() {
+  const { hasRole } = useAuth();
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadInvoices = () => {
+    fetch(apiUrl('invoices'))
+      .then(res => res.json())
+      .then(data => {
+        setInvoices(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadInvoices();
+
+    const handleInvoiceAdded = (newInvoice: Invoice) => {
+      setInvoices(prev => [newInvoice, ...prev]);
+    };
+
+    socket.on('invoice:added', handleInvoiceAdded);
+
+    return () => {
+      socket.off('invoice:added', handleInvoiceAdded);
+    };
+  }, []);
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Voulez-vous vraiment supprimer cette facture ?')) return;
+    try {
+      const res = await fetch(apiUrl(`invoices/${id}`), { method: 'DELETE' });
+      if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
+      setInvoices(prev => prev.filter(inv => inv.id !== id));
+    } catch (err) {
+      alert('Erreur lors de la suppression: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
   return (
     <DashboardShell active="facturation">
       <div className="space-y-6">
-        <section className="card-surface">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <p className="text-sm uppercase tracking-[0.35em] text-white/60">Devis & Facturation</p>
-              <h1 className="mt-2 text-3xl font-semibold text-white">Gestion financière</h1>
-              <p className="mt-3 text-sm text-white/70">Suivez les factures impayées, les paiements et générez des PDF professionnels.</p>
-            </div>
-            <button className="rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-500">
-              Nouvelle facture
-            </button>
-          </div>
-        </section>
-
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard title="Factures impayées" value="21" accent="red" subtitle="Total" />
-          <StatCard title="Paiements reçus" value="134" accent="green" subtitle="Ce mois" />
-          <StatCard title="Devis ouverts" value="18" accent="orange" subtitle="À relancer" />
-          <StatCard title="Revenu total" value="92,400 $" accent="blue" subtitle="Mois" />
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setIsModalOpen(true)} className="btn-primary rounded-full">
+            Nouvelle facture
+          </button>
         </div>
 
-        <section className="card-surface overflow-hidden">
-          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-white">Factures récentes</h2>
-              <p className="mt-2 text-sm text-white/70">Gestion des statuts et du suivi des paiements.</p>
-            </div>
-            <button className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-sm text-white transition hover:bg-white/10">Voir toutes</button>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard title="Factures impayées" value={invoices.filter(i => i.status === 'Impayée' || i.status === 'Relance').length.toString()} accent="red" subtitle="Total" />
+          <StatCard title="Paiements reçus" value={invoices.filter(i => i.status === 'Payée').length.toString()} accent="green" subtitle="Total" />
+          <StatCard title="Devis ouverts" value={invoices.filter(i => i.status === 'En attente').length.toString()} accent="orange" subtitle="À relancer" />
+          <StatCard title="Revenu total" value={`${invoices.filter(i => i.status === 'Payée').reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('fr-FR')} $`} accent="blue" subtitle="Encaissé" />
+        </div>
+
+        <section className="card-white overflow-hidden">
+          <div className="border-b border-brand-border px-5 py-4">
+            <h2 className="text-lg font-semibold text-brand-heading">Factures récentes</h2>
           </div>
-          <table className="min-w-full text-left text-sm text-white">
-            <thead className="bg-white/5 text-white/60">
+          <table className="min-w-full text-left text-sm text-brand-heading">
+            <thead className="table-head text-brand-muted">
               <tr>
                 <th className="px-5 py-4">Facture</th>
                 <th className="px-5 py-4">Client</th>
                 <th className="px-5 py-4">Montant</th>
                 <th className="px-5 py-4">Date</th>
                 <th className="px-5 py-4">Statut</th>
+                <th className="px-5 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {[
-                { ref: 'FAC-2024-0125', client: 'John Doe', amount: '7,500 $', date: '14/05/2024', status: 'Payée' },
-                { ref: 'FAC-2024-0126', client: 'Claire Martin', amount: '12,800 $', date: '13/05/2024', status: 'Impayée' },
-                { ref: 'FAC-2024-0127', client: 'Kevin Bey', amount: '5,400 $', date: '12/05/2024', status: 'Relance' },
-              ].map((invoice) => (
-                <tr key={invoice.ref} className="border-b border-white/10 hover:bg-white/5">
-                  <td className="px-5 py-4 text-white">{invoice.ref}</td>
-                  <td className="px-5 py-4 text-white/70">{invoice.client}</td>
-                  <td className="px-5 py-4 text-white/70">{invoice.amount}</td>
-                  <td className="px-5 py-4 text-white/70">{invoice.date}</td>
-                  <td className="px-5 py-4 text-emerald-300">{invoice.status}</td>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-brand-muted">
+                    Chargement des factures...
+                  </td>
                 </tr>
-              ))}
+              ) : invoices.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-brand-muted">
+                    Aucune facture
+                  </td>
+                </tr>
+              ) : (
+                invoices.map((invoice) => (
+                  <tr key={invoice.id} className="border-b border-brand-border table-row-hover">
+                    <td className="px-5 py-4 font-medium text-brand-heading">{invoice.reference}</td>
+                    <td className="px-5 py-4 text-brand-muted">{invoice.client}</td>
+                    <td className="px-5 py-4 font-semibold text-brand-heading">{invoice.amount.toLocaleString('fr-FR')} $</td>
+                    <td className="px-5 py-4 text-brand-muted">{invoice.date}</td>
+                    <td className="px-5 py-4 font-semibold">
+                      <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
+                        invoice.status === 'Payée' ? 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400' :
+                        invoice.status === 'Impayée' ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400' :
+                        invoice.status === 'Relance' ? 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400' :
+                        'bg-[var(--table-head)] text-brand-muted'
+                      }`}>
+                        {invoice.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        onClick={() => setSelectedInvoice(invoice)}
+                        className="mr-2 rounded-lg p-1.5 text-blue-500 hover:bg-blue-500/10"
+                        title="Voir la facture"
+                      >
+                        <Eye size={16} />
+                      </button>
+                      {hasRole(['ADMIN', 'SUPER_ADMIN']) && (
+                        <button
+                          onClick={() => handleDelete(invoice.id)}
+                          className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10"
+                          title="Supprimer"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </section>
       </div>
+
+      <AddInvoiceModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={() => {}}
+      />
+      
+      <InvoicePreviewModal
+        isOpen={!!selectedInvoice}
+        onClose={() => setSelectedInvoice(null)}
+        invoice={selectedInvoice}
+      />
     </DashboardShell>
   );
 }

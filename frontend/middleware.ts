@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Routes publiques
-const publicRoutes = ['/auth/login'];
+const publicRoutes = ['/auth/login', '/setup', '/access-denied'];
 
-// Routes protégées par rôle
 const roleBasedRoutes: Record<string, string[]> = {
   '/users': ['SUPER_ADMIN', 'ADMIN'],
   '/dashboard': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_GARAGE', 'RESPONSABLE_SHOWROOM', 'RECEPTIONNISTE', 'TECHNICIEN', 'COMPTABLE'],
@@ -11,6 +9,8 @@ const roleBasedRoutes: Record<string, string[]> = {
   '/garage': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_GARAGE', 'TECHNICIEN'],
   '/showroom': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_SHOWROOM'],
   '/facturation': ['SUPER_ADMIN', 'ADMIN', 'COMPTABLE'],
+  '/finances': ['SUPER_ADMIN', 'ADMIN', 'COMPTABLE'],
+  '/depenses': ['SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'RESPONSABLE_SHOWROOM', 'RESPONSABLE_GARAGE'],
   '/stock': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_GARAGE'],
   '/importations': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_GARAGE', 'RESPONSABLE_SHOWROOM'],
   '/transfers': ['SUPER_ADMIN', 'ADMIN', 'RESPONSABLE_GARAGE', 'RESPONSABLE_SHOWROOM'],
@@ -20,32 +20,38 @@ const roleBasedRoutes: Record<string, string[]> = {
   '/parametres': ['SUPER_ADMIN', 'ADMIN'],
 };
 
+function parseAuthUser(raw: string) {
+  try {
+    const user = JSON.parse(decodeURIComponent(raw)) as { role?: string };
+    if (user.role) user.role = user.role.toUpperCase();
+    return user;
+  } catch {
+    return JSON.parse(raw) as { role?: string };
+  }
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Routes publiques
   if (publicRoutes.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
   }
 
-  // Vérifier le token
   const token = request.cookies.get('auth_token')?.value;
   const userStr = request.cookies.get('auth_user')?.value;
 
   if (!token || !userStr) {
-    // Rediriger vers login si pas de token
     return NextResponse.redirect(new URL('/auth/login', request.url));
   }
 
   try {
-    const user = JSON.parse(userStr);
+    const user = parseAuthUser(userStr);
 
-    // Vérifier les permissions par rôle
     for (const [route, allowedRoles] of Object.entries(roleBasedRoutes)) {
       if (pathname.startsWith(route)) {
-        if (!allowedRoles.includes(user.role)) {
-          // Rediriger vers dashboard si accès refusé
-          return NextResponse.redirect(new URL('/dashboard', request.url));
+        const role = String(user.role ?? '').toUpperCase();
+        if (!allowedRoles.includes(role)) {
+          return NextResponse.redirect(new URL('/access-denied', request.url));
         }
       }
     }
@@ -58,14 +64,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };

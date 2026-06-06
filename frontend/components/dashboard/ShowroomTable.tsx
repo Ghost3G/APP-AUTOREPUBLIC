@@ -1,154 +1,238 @@
-"use client";
-import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Edit2 } from 'lucide-react';
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Eye, Edit2, Trash2 } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { Vehicle } from '@/types';
-import { fetchShowroomVehicles } from '@/src/lib/api';
+import { apiFetch, fetchShowroomVehicles } from '@/src/lib/api';
+import { matchesVehicleFilters, type VehicleFilters } from '@/src/lib/vehicleFilters';
+import { socket, useAuth } from '@/src/lib/authContext';
+import { useToast } from '@/components/ui/Toast';
 
 type Props = {
   initialPage?: number;
   pageSize?: number;
+  filters?: VehicleFilters;
+  onEdit?: (vehicle: Vehicle) => void;
 };
 
-export default function ShowroomTable({ initialPage = 1, pageSize = 10 }: Props) {
+function mapStatus(s?: string) {
+  if (s === 'reserve') return 'reserve' as const;
+  if (s === 'vendu' || s === 'sold') return 'vendu' as const;
+  return 'disponible' as const;
+}
+
+export default function ShowroomTable({
+  initialPage = 1,
+  pageSize = 10,
+  filters,
+  onEdit,
+}: Props) {
+  const router = useRouter();
+  const { hasRole } = useAuth();
+  const { success, error } = useToast();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const loadVehicles = () => {
     let mounted = true;
     setLoading(true);
     fetchShowroomVehicles()
       .then((data) => {
         if (mounted) setVehicles(data);
       })
+      .catch(() => error('Impossible de charger les véhicules'))
       .finally(() => mounted && setLoading(false));
     return () => {
       mounted = false;
     };
+  };
+
+  useEffect(() => {
+    const cleanup = loadVehicles();
+
+    const handleVehicleAdded = (newVehicle: Vehicle) => {
+      setVehicles((prev) => [newVehicle, ...prev]);
+    };
+
+    const handleVehicleUpdated = (updated: Vehicle) => {
+      setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
+    };
+
+    socket.on('vehicle:added', handleVehicleAdded);
+    socket.on('vehicle:updated', handleVehicleUpdated);
+
+    return () => {
+      cleanup();
+      socket.off('vehicle:added', handleVehicleAdded);
+      socket.off('vehicle:updated', handleVehicleUpdated);
+    };
   }, []);
 
-  const total = vehicles.length;
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
+
+  const filtered = useMemo(() => {
+    if (!filters) return vehicles;
+    return vehicles.filter((v) => matchesVehicleFilters(v, filters));
+  }, [vehicles, filters]);
+
+  const total = filtered.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   const visible = useMemo(() => {
     const start = (page - 1) * pageSize;
-    return vehicles.slice(start, start + pageSize);
-  }, [vehicles, page, pageSize]);
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
 
   return (
     <div>
-      <div className="mt-6 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
-        <div className="overflow-x-auto">
-          <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
-            <thead className="bg-slate-100 text-slate-500">
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-left text-sm">
+          <thead className="table-head">
+            <tr>
+              <th className="table-th">Véhicule</th>
+              <th className="table-th">Année</th>
+              <th className="table-th">Kilométrage</th>
+              <th className="table-th">Prix d&apos;achat</th>
+              <th className="table-th">Prix de vente</th>
+              <th className="table-th">Statut</th>
+              <th className="table-th">Site</th>
+              <th className="table-th">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-brand-border">
+            {loading ? (
               <tr>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Véhicule</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Année</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Kilométrage</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Prix vente</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Statut</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Site</th>
-                <th className="px-5 py-4 font-medium uppercase tracking-[0.3em]">Actions</th>
+                <td colSpan={8} className="px-5 py-10 text-center text-brand-muted">
+                  Chargement...
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
-                    Chargement...
-                  </td>
-                </tr>
-              ) : visible.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
-                    Aucun véhicule trouvé
-                  </td>
-                </tr>
-              ) : (
-                visible.map((vehicle) => (
-                  <tr key={vehicle.id} className="border-b border-slate-200 bg-white transition hover:bg-slate-50">
-                    <td className="px-5 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-red-600/10 text-red-600 font-semibold">
-                          {vehicle.brand?.[0] ?? 'V'}
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="font-semibold text-slate-900">{vehicle.brand} {vehicle.model}</span>
-                          <span className="text-xs text-slate-500">VIN {vehicle.vin}</span>
+            ) : visible.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-5 py-10 text-center text-brand-muted">
+                  Aucun véhicule trouvé
+                </td>
+              </tr>
+            ) : (
+              visible.map((vehicle) => {
+                const sale = vehicle.salePrice ? Number(vehicle.salePrice) : null;
+                const purchase = vehicle.purchasePrice
+                  ? Number(vehicle.purchasePrice)
+                  : sale
+                    ? Math.round(sale * 0.85)
+                    : null;
+                return (
+                  <tr key={vehicle.id} className="table-row-hover">
+                    <td className="table-td">
+                      <div className="flex items-center gap-3">
+                        {vehicle.coverImage ? (
+                          <img
+                            src={vehicle.coverImage}
+                            alt={`${vehicle.brand} ${vehicle.model}`}
+                            className="h-10 w-14 rounded-md border border-brand-border object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-[var(--table-head)] text-[10px] font-bold text-brand-muted">
+                            IMG
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-semibold">
+                            {vehicle.brand} {vehicle.model}
+                          </p>
+                          <p className="text-xs text-brand-muted">VIN {vehicle.vin}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-5 text-slate-700">{vehicle.year ?? ''}</td>
-                    <td className="px-5 py-5 text-slate-700">{vehicle.mileage ?? 0} km</td>
-                    <td className="px-5 py-5 text-red-600 font-semibold">{vehicle.salePrice ? `${vehicle.salePrice} $` : '-'}</td>
-                    <td className="px-5 py-5">
-                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                        vehicle.status === 'disponible'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : vehicle.status === 'reserve'
-                          ? 'bg-orange-100 text-orange-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {vehicle.status}
-                      </span>
+                    <td className="table-td">{vehicle.year ?? '—'}</td>
+                    <td className="table-td">
+                      {vehicle.mileage != null ? `${Number(vehicle.mileage).toLocaleString('fr-FR')} km` : '—'}
                     </td>
-                    <td className="px-5 py-5">
-                      <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                        Showroom
-                      </span>
+                    <td className="table-td">{purchase ? `${purchase.toLocaleString('fr-FR')} $` : '—'}</td>
+                    <td className="table-td font-semibold text-brand-red">
+                      {sale ? `${sale.toLocaleString('fr-FR')} $` : '—'}
                     </td>
-                    <td className="px-5 py-5">
-                      <div className="flex items-center gap-2 text-slate-500">
-                        <button className="inline-flex h-11 w-11 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 transition hover:border-red-500 hover:text-slate-900">
+                    <td className="table-td">
+                      <StatusBadge status={mapStatus(vehicle.status)} />
+                    </td>
+                    <td className="table-td text-brand-muted">Showroom</td>
+                    <td className="table-td">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/showroom/${vehicle.id}`)}
+                          className="rounded-lg p-1.5 text-brand-muted transition hover:bg-[var(--hover-subtle)]"
+                          title="Voir le détail"
+                        >
                           <Eye size={16} />
                         </button>
-                        <button className="inline-flex h-11 w-11 items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 transition hover:border-red-500 hover:text-slate-900">
-                          <Edit2 size={16} />
-                        </button>
+                        {hasRole(['ADMIN', 'SUPER_ADMIN']) && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onEdit?.(vehicle)}
+                              className="rounded-lg p-1.5 text-brand-muted transition hover:bg-[var(--hover-subtle)]"
+                              title="Modifier"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirm('Voulez-vous vraiment supprimer ce véhicule ?')) return;
+                                try {
+                                  const res = await apiFetch(`vehicles/${vehicle.id}`, { method: 'DELETE' });
+                                  if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
+                                  setVehicles((prev) => prev.filter((v) => v.id !== vehicle.id));
+                                  success('Véhicule supprimé avec succès');
+                                } catch (err) {
+                                  error(
+                                    'Erreur lors de la suppression: ' +
+                                      (err instanceof Error ? err.message : String(err))
+                                  );
+                                }
+                              }}
+                              className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-500/10 dark:hover:bg-red-500/10"
+                              title="Supprimer"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
-      <div className="mt-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="text-sm text-slate-500">Affichage {Math.min((page - 1) * pageSize + 1, total)} - {Math.min(page * pageSize, total)} sur {total}</div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 transition disabled:cursor-not-allowed disabled:opacity-40 hover:bg-slate-50"
-          >
-            Préc
-          </button>
-          <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 p-1">
-            {Array.from({ length: pageCount }).map((_, idx) => {
-              const p = idx + 1;
-              return (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    p === page ? 'bg-red-600 text-white' : 'bg-transparent text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {p}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            disabled={page === pageCount}
-            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 transition disabled:cursor-not-allowed disabled:opacity-40 hover:bg-slate-50"
-          >
-            Suiv
-          </button>
+      <div className="mt-4 flex flex-col items-center justify-between gap-4 border-t border-brand-border px-4 py-4 sm:flex-row">
+        <p className="text-sm text-brand-muted">
+          Affichage {total === 0 ? 0 : (page - 1) * pageSize + 1} – {Math.min(page * pageSize, total)} sur {total}
+        </p>
+        <div className="flex items-center gap-1">
+          {Array.from({ length: Math.min(pageCount, 4) }).map((_, idx) => {
+            const p = idx + 1;
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPage(p)}
+                className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold transition ${
+                  p === page ? 'bg-brand-red text-white' : 'text-brand-muted hover:bg-[var(--hover-subtle)]'
+                }`}
+              >
+                {p}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

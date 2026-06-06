@@ -1,21 +1,80 @@
+'use client';
+import { apiUrl } from '@/src/lib/api';
+
 import DashboardShell from '@/components/dashboard/Shell';
 import StatCard from '@/components/ui/StatCard';
+import AddRepairModal from '@/components/dashboard/AddRepairModal';
+import { useState, useEffect } from 'react';
+import { socket, useAuth } from '@/src/lib/authContext';
+import { Trash2, Receipt } from 'lucide-react';
+import Link from 'next/link';
+
+interface Repair {
+  id: number;
+  reference: string;
+  vehicle: string;
+  client: string;
+  technician: string;
+  status: string;
+  cost: number;
+}
 
 export default function GaragePage() {
+  const { hasRole } = useAuth();
+  const [repairs, setRepairs] = useState<Repair[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadRepairs = () => {
+    fetch(apiUrl('repairs'))
+      .then(res => res.json())
+      .then(data => {
+        setRepairs(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadRepairs();
+
+    const handleRepairAdded = (newRepair: Repair) => {
+      setRepairs(prev => [newRepair, ...prev]);
+    };
+
+    socket.on('repair:added', handleRepairAdded);
+
+    return () => {
+      socket.off('repair:added', handleRepairAdded);
+    };
+  }, []);
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Voulez-vous vraiment supprimer cet ordre de réparation ?')) return;
+    try {
+      const res = await fetch(apiUrl(`repairs/${id}`), { method: 'DELETE' });
+      if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
+      setRepairs(prev => prev.filter(r => r.id !== id));
+    } catch (err) {
+      alert('Erreur lors de la suppression: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
   return (
     <DashboardShell active="garage">
       <div className="space-y-6">
-        <section className="card-surface">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <p className="text-sm uppercase tracking-[0.35em] text-slate-500">Garage / Atelier</p>
-              <h1 className="mt-2 text-3xl font-semibold text-slate-900">Suivi des opérations</h1>
-            </div>
-            <button className="rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-500">
-              Nouvelle réception
-            </button>
-          </div>
-        </section>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Link href="/depenses?site=garage" className="btn-outline rounded-full">
+            <Receipt size={16} />
+            Dépenses journalières
+          </Link>
+          <button type="button" onClick={() => setIsModalOpen(true)} className="btn-primary rounded-full">
+            Nouvelle réception
+          </button>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard title="Réparations en cours" value="14" accent="orange" subtitle="8 diagnostics" />
@@ -23,46 +82,72 @@ export default function GaragePage() {
           <StatCard title="Validation client" value="5" accent="blue" subtitle="Prêts à livrer" />
         </div>
 
-        <section className="card-surface overflow-hidden">
-          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">Ordres de travail</h2>
-              <p className="mt-2 text-sm text-slate-500">Suivi des entrées atelier et des statuts en temps réel.</p>
-            </div>
-            <button className="rounded-full border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-700 transition hover:bg-slate-200">Voir tous</button>
+        <section className="card-white overflow-hidden">
+          <div className="border-b border-brand-border px-5 py-4">
+            <h2 className="text-lg font-semibold text-brand-heading">Ordres de travail</h2>
           </div>
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-slate-100 text-slate-500">
+              <thead className="table-head text-brand-muted">
                 <tr>
                   <th className="px-5 py-4">OT</th>
                   <th className="px-5 py-4">Véhicule</th>
                   <th className="px-5 py-4">Client</th>
                   <th className="px-5 py-4">Technicien</th>
                   <th className="px-5 py-4">Statut</th>
+                  <th className="px-5 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {[
-                  { ref: 'OT-2024-0158', vehicle: 'Nissan Patrol', client: 'John Doe', tech: 'Pierre M.', status: 'Diagnostic' },
-                  { ref: 'OT-2024-0157', vehicle: 'Toyota Prado', client: 'Alain Kabeya', tech: 'David K.', status: 'En cours' },
-                  { ref: 'OT-2024-0156', vehicle: 'Range Rover Sport', client: 'Patrick Lubaki', tech: 'Dave R.', status: 'En cours' },
-                  { ref: 'OT-2024-0155', vehicle: 'Mercedes GLE 350', client: 'Grace M.', tech: 'Pierre M.', status: 'Attente pièces' },
-                ].map((item) => (
-                  <tr key={item.ref} className="border-b border-slate-200 bg-white transition hover:bg-slate-50">
-                    <td className="px-5 py-4 text-slate-900">{item.ref}</td>
-                    <td className="px-5 py-4 text-slate-700">{item.vehicle}</td>
-                    <td className="px-5 py-4 text-slate-700">{item.client}</td>
-                    <td className="px-5 py-4 text-slate-700">{item.tech}</td>
-                    <td className="px-5 py-4 text-orange-600 font-semibold">{item.status}</td>
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-brand-muted">
+                      Chargement des réparations...
+                    </td>
                   </tr>
-                ))}
+                ) : repairs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-8 text-center text-brand-muted">
+                      Aucune réparation en cours
+                    </td>
+                  </tr>
+                ) : (
+                  repairs.map((item) => (
+                    <tr key={item.id} className="border-b border-brand-border bg-brand-surface transition table-row-hover">
+                      <td className="px-5 py-4 text-brand-heading font-medium">{item.reference}</td>
+                      <td className="px-5 py-4 text-brand-muted">{item.vehicle}</td>
+                      <td className="px-5 py-4 text-brand-muted">{item.client}</td>
+                      <td className="px-5 py-4 text-brand-muted">{item.technician}</td>
+                      <td className="px-5 py-4 text-orange-600 font-semibold">{item.status}</td>
+                      <td className="px-5 py-4 text-right">
+                        {hasRole(['ADMIN', 'SUPER_ADMIN']) && (
+                          <button
+                            onClick={() => handleDelete(item.id)}
+                            className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10"
+                            title="Supprimer"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      <AddRepairModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={() => {
+          // La liste se met à jour via WebSocket
+          console.log("Réparation ajoutée");
+        }}
+      />
     </DashboardShell>
   );
 }

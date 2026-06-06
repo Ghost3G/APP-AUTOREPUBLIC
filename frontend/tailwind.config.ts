@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
+  darkMode: 'class',
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -9,17 +10,29 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-outfit)', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+      },
       colors: {
         brand: {
-          900: '#0B0B0B',
-          700: '#1d1d1d',
-          red: '#D90429',
-          white: '#FFFFFF',
-          surface: '#141414',
+          red: 'var(--brand-red)',
+          'red-dark': 'var(--brand-red-dark)',
+          'red-hover': 'var(--brand-red-hover)',
+          sidebar: 'var(--brand-sidebar)',
+          'sidebar-hover': 'var(--brand-sidebar-hover)',
+          canvas: 'var(--brand-canvas)',
+          surface: 'var(--brand-surface)',
+          border: 'var(--brand-border)',
+          muted: 'var(--brand-muted)',
+          heading: 'var(--brand-heading)',
         },
       },
       boxShadow: {
-        soft: '0 20px 70px rgba(15, 23, 42, 0.08)',
+        card: 'var(--shadow-card)',
+        'card-md': 'var(--shadow-card-md)',
+      },
+      borderRadius: {
+        card: '12px',
       },
     },
   },

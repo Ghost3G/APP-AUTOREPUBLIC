@@ -71,7 +71,7 @@ export default class AuthController {
       return response.status(500).json({
         success: false,
         message: 'Erreur lors de la connexion',
-        error: error.message,
+        error: error?.message || String(error),
       });
     }
   }

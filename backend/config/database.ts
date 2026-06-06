@@ -13,6 +13,15 @@ const databaseConfig = {
       healthCheck: false,
       debug: false,
     },
+    sqlite: {
+      client: 'sqlite3',
+      connection: {
+        filename: require('path').join(__dirname, '..', 'tmp', 'db.sqlite3'),
+      },
+      useNullAsDefault: true,
+      healthCheck: false,
+      debug: false,
+    },
   },
 };
 

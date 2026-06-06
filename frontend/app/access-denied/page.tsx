@@ -8,7 +8,7 @@ export default function AccessDeniedPage() {
       <div className="max-w-md text-center">
         <div className="text-6xl font-bold text-red-600 mb-4">403</div>
         <h1 className="text-3xl font-bold text-white mb-2">Accès refusé</h1>
-        <p className="text-slate-400 mb-8">
+        <p className="text-brand-muted mb-8">
           Vous n'avez pas les permissions nécessaires pour accéder à cette page.
         </p>
 

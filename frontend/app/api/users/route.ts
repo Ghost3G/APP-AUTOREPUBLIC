@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+import { API_BASE } from '@/src/lib/api';
 
 export async function GET(request: NextRequest) {
   try {
     const authHeader = request.headers.get('Authorization');
 
-    const response = await fetch(`${API_URL}/users`, {
+    const response = await fetch(`${API_BASE}/users`, {
       headers: {
         'Authorization': authHeader || '',
         'Content-Type': 'application/json',
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const authHeader = request.headers.get('Authorization');
     const body = await request.json();
 
-    const response = await fetch(`${API_URL}/users`, {
+    const response = await fetch(`${API_BASE}/users`, {
       method: 'POST',
       headers: {
         'Authorization': authHeader || '',

@@ -9,13 +9,17 @@
     "lint": "eslint . --ext .ts"
   },
   "dependencies": {
+    "@adonisjs/auth": "^5.0.0",
     "@adonisjs/bodyparser": "^5.0.0",
     "@adonisjs/core": "^5.1.0",
     "@adonisjs/lucid": "^18.0.0",
-    "@adonisjs/auth": "^5.0.0",
+    "cors": "^2.8.6",
     "dotenv": "^16.4.3",
+    "express": "^5.2.1",
     "mysql2": "^3.5.2",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

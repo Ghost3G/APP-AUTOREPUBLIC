@@ -1,8 +1,9 @@
 'use client';
+import { apiUrl } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/src/lib/authContext';
+import { useAuth, socket } from '@/src/lib/authContext';
 import { hasPermission } from '@/src/lib/auth';
 import DashboardShell from '@/components/dashboard/Shell';
 import { Trash2, Edit2, Plus } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function UsersPage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
   const [users, setUsers] = useState<UserItem[]>([]);
+  const [activeUsers, setActiveUsers] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
@@ -33,25 +35,41 @@ export default function UsersPage() {
     status: 'active',
   });
 
-  // Vérifier les permissions
+  // Vérifier les permissions et écouter les statuts
   useEffect(() => {
     if (!isAuthenticated || !user) {
       router.push('/auth/login');
       return;
     }
 
-    if (!hasPermission(user.role, 'manage_users')) {
+    const handleStatusUpdate = (emails: string[]) => {
+      setActiveUsers(emails);
+    };
+
+    socket.on('agent:status_update', handleStatusUpdate);
+
+    // Initial fetch of active users
+    fetch(apiUrl('users/active'))
+      .then(res => res.json())
+      .then(emails => setActiveUsers(emails))
+      .catch(console.error);
+
+    if (!hasPermission(user.role, 'create_user')) {
       router.push('/dashboard');
       return;
     }
 
     fetchUsers();
+
+    return () => {
+      socket.off('agent:status_update', handleStatusUpdate);
+    };
   }, [isAuthenticated, user, router]);
 
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/users', {
+      const response = await fetch(apiUrl('users'), {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
         },
@@ -73,7 +91,7 @@ export default function UsersPage() {
 
     try {
       const method = editingUser ? 'PUT' : 'POST';
-      const endpoint = editingUser ? `/api/users/${editingUser.id}` : '/api/users';
+      const endpoint = editingUser ? apiUrl(`users/${editingUser.id}`) : apiUrl('users');
 
       const response = await fetch(endpoint, {
         method,
@@ -96,10 +114,10 @@ export default function UsersPage() {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir désactiver cet utilisateur ?')) return;
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) return;
 
     try {
-      const response = await fetch(`/api/users/${userId}`, {
+      const response = await fetch(apiUrl(`users/${userId}`), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
@@ -148,7 +166,7 @@ export default function UsersPage() {
     return (
       <DashboardShell active="users">
         <div className="flex items-center justify-center h-96">
-          <p className="text-slate-400">Chargement...</p>
+          <p className="text-brand-muted">Chargement...</p>
         </div>
       </DashboardShell>
     );
@@ -157,15 +175,10 @@ export default function UsersPage() {
   return (
     <DashboardShell active="users">
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.45em] text-slate-400">Gestion</p>
-            <h1 className="text-3xl font-bold text-white mt-1">Utilisateurs</h1>
-          </div>
+        <div className="flex justify-end">
           <button
             onClick={handleOpenCreateModal}
-            className="inline-flex items-center gap-2 rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white hover:bg-red-500 transition"
+            className="btn-primary inline-flex items-center gap-2 rounded-full"
           >
             <Plus className="h-4 w-4" />
             Créer utilisateur
@@ -173,51 +186,63 @@ export default function UsersPage() {
         </div>
 
         {/* Users Table */}
-        <div className="rounded-3xl border border-white/10 bg-slate-950/90 overflow-hidden shadow-soft">
+        <div className="rounded-3xl border border-brand-border bg-brand-surface overflow-hidden shadow-soft">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-white/10 bg-slate-900/50">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-white">Utilisateur</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-white">Email</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-white">Rôle</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-white">Site</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-white">Statut</th>
-                <th className="px-6 py-4 text-right text-sm font-semibold text-white">Actions</th>
+              <tr className="table-head border-b border-brand-border">
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Utilisateur</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Email</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Rôle</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Site</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Statut</th>
+                <th className="px-6 py-4 text-right text-sm font-semibold text-brand-heading">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-brand-border">
               {users.map((userItem) => (
-                <tr key={userItem.id} className="hover:bg-slate-900/30 transition">
-                  <td className="px-6 py-4 text-sm font-medium text-white">{userItem.name}</td>
-                  <td className="px-6 py-4 text-sm text-slate-400">{userItem.email}</td>
+                <tr key={userItem.id} className="table-row-hover transition">
+                  <td className="px-6 py-4 text-sm font-medium text-brand-heading">
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--table-head)] text-xs font-bold text-brand-muted">
+                          {userItem.name.charAt(0)}
+                        </div>
+                        {activeUsers.includes(userItem.email) && (
+                          <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-brand-surface"></span>
+                        )}
+                      </div>
+                      {userItem.name}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-brand-muted">{userItem.email}</td>
                   <td className="px-6 py-4">
-                    <span className="inline-block rounded-full bg-slate-700/40 px-3 py-1 text-xs font-medium text-slate-200">
+                    <span className="inline-block rounded-full bg-[var(--table-head)] px-3 py-1 text-xs font-medium text-brand-muted">
                       {userItem.role}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-400">{userItem.site || '-'}</td>
+                  <td className="px-6 py-4 text-sm text-brand-muted">{userItem.site_affectation || userItem.site || '-'}</td>
                   <td className="px-6 py-4">
                     <span
                       className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
-                        userItem.status === 'active'
-                          ? 'bg-green-600/20 text-green-300'
-                          : 'bg-slate-600/20 text-slate-300'
+                        userItem.status !== 'inactive'
+                          ? 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400'
+                          : 'bg-[var(--table-head)] text-brand-muted'
                       }`}
                     >
-                      {userItem.status === 'active' ? 'Actif' : 'Inactif'}
+                      {userItem.status !== 'inactive' ? 'Actif' : 'Inactif'}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => handleEditUser(userItem)}
-                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition"
+                        className="rounded-lg p-2 text-brand-muted transition hover:bg-[var(--hover-subtle)] hover:text-brand-heading"
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteUser(userItem.id)}
-                        className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-600/10 rounded-lg transition"
+                        className="p-2 text-brand-muted hover:text-red-600 hover:bg-red-500/10 rounded-lg transition"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -233,31 +258,31 @@ export default function UsersPage() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-[2rem] border border-white/10 bg-slate-950/95 p-8 shadow-2xl">
-            <h2 className="text-2xl font-bold text-white mb-6">
+          <div className="w-full max-w-md rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
+            <h2 className="text-2xl font-bold text-brand-heading mb-6">
               {editingUser ? 'Modifier utilisateur' : 'Créer utilisateur'}
             </h2>
 
             <form onSubmit={handleSaveUser} className="space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">Nom complet</label>
+                <label className="block text-sm font-semibold text-brand-muted mb-2">Nom complet</label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full rounded-full border border-white/10 bg-slate-900/80 px-5 py-3 text-white outline-none placeholder:text-slate-500 focus:border-red-600 focus:ring-1 focus:ring-red-600/30 transition"
+                  className="modal-input"
                   placeholder="John Doe"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">Email</label>
+                <label className="block text-sm font-semibold text-brand-muted mb-2">Email</label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full rounded-full border border-white/10 bg-slate-900/80 px-5 py-3 text-white outline-none placeholder:text-slate-500 focus:border-red-600 focus:ring-1 focus:ring-red-600/30 transition"
+                  className="modal-input"
                   placeholder="john@autorepublic.com"
                   required
                 />
@@ -265,12 +290,12 @@ export default function UsersPage() {
 
               {!editingUser && (
                 <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-2">Mot de passe temporaire</label>
+                  <label className="block text-sm font-semibold text-brand-muted mb-2">Mot de passe temporaire</label>
                   <input
                     type="password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full rounded-full border border-white/10 bg-slate-900/80 px-5 py-3 text-white outline-none placeholder:text-slate-500 focus:border-red-600 focus:ring-1 focus:ring-red-600/30 transition"
+                    className="modal-input"
                     placeholder="••••••••"
                     required
                   />
@@ -278,11 +303,11 @@ export default function UsersPage() {
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">Rôle</label>
+                <label className="block text-sm font-semibold text-brand-muted mb-2">Rôle</label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full rounded-full border border-white/10 bg-slate-900/80 px-5 py-3 text-white outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600/30 transition"
+                  className="modal-input"
                 >
                   <option value="SUPER_ADMIN">Super Administrateur</option>
                   <option value="ADMIN">Administrateur</option>
@@ -295,11 +320,11 @@ export default function UsersPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-2">Site</label>
+                <label className="block text-sm font-semibold text-brand-muted mb-2">Site</label>
                 <select
                   value={formData.site}
                   onChange={(e) => setFormData({ ...formData, site: e.target.value })}
-                  className="w-full rounded-full border border-white/10 bg-slate-900/80 px-5 py-3 text-white outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600/30 transition"
+                  className="modal-input"
                 >
                   <option value="Garage">Garage</option>
                   <option value="Showroom">Showroom</option>
@@ -314,7 +339,7 @@ export default function UsersPage() {
                     setShowModal(false);
                     resetForm();
                   }}
-                  className="flex-1 rounded-full border border-white/10 bg-slate-900/50 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800/50 transition"
+                  className="modal-btn-cancel"
                 >
                   Annuler
                 </button>

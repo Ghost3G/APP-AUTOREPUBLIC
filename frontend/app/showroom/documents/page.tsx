@@ -1,16 +1,191 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
-import SectionHeader from '@/components/ui/SectionHeader';
+import { apiFetch } from '@/src/lib/api';
+import { socket } from '@/src/lib/authContext';
+import { FileText, Plus, Trash2 } from 'lucide-react';
+
+type DocumentItem = {
+  id: number;
+  title: string;
+  type: string;
+  vehicle: string;
+  client: string;
+  fileName: string;
+  status: string;
+  createdAt?: string;
+};
 
 export default function DocumentsPage() {
-  return (
-    <DashboardShell active="showroom">
-      <div className="space-y-6">
-        <SectionHeader title="Documents" subtitle="Showroom / Documents" />
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ title: '', type: 'Contrat', vehicle: '', client: '', fileName: '' });
 
-        <section className="card-surface">
-          <p className="text-sm text-white/70">Contrats, bons de livraison, photos et documents liés aux véhicules.</p>
-          <div className="mt-6 h-60 rounded-3xl bg-white/5" />
-        </section>
+  const loadDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch('documents');
+      if (res.ok) setDocuments(await res.json());
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDocuments();
+    const onAdded = (doc: DocumentItem) => setDocuments((prev) => [doc, ...prev]);
+    socket.on('document:added', onAdded);
+    return () => {
+      socket.off('document:added', onAdded);
+    };
+  }, [loadDocuments]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    try {
+      const res = await apiFetch('documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setForm({ title: '', type: 'Contrat', vehicle: '', client: '', fileName: '' });
+        setShowForm(false);
+        await loadDocuments();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Supprimer ce document ?')) return;
+    try {
+      const res = await apiFetch(`documents/${id}`, { method: 'DELETE' });
+      if (res.ok) setDocuments((prev) => prev.filter((d) => d.id !== id));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <DashboardShell
+      active="showroom"
+      breadcrumbs={[
+        { label: 'Accueil', href: '/dashboard' },
+        { label: 'Showroom', href: '/showroom' },
+        { label: 'Documents' },
+      ]}
+      subtitle="Contrats, bons de livraison et pièces jointes"
+    >
+      <div className="mb-6 flex justify-end">
+        <button type="button" onClick={() => setShowForm((v) => !v)} className="btn-primary">
+          <Plus size={16} />
+          Ajouter un document
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className="card-white mb-6 grid gap-4 p-6 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-sm font-medium">Titre *</label>
+            <input
+              value={form.title}
+              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
+              placeholder="Contrat de vente — Land Cruiser 300"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Type</label>
+            <select
+              value={form.type}
+              onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
+            >
+              {['Contrat', 'Bon de livraison', 'Photo', 'Assurance', 'Autre'].map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Fichier (réf.)</label>
+            <input
+              value={form.fileName}
+              onChange={(e) => setForm((f) => ({ ...f, fileName: e.target.value }))}
+              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
+              placeholder="contrat_LC300.pdf"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Véhicule</label>
+            <input
+              value={form.vehicle}
+              onChange={(e) => setForm((f) => ({ ...f, vehicle: e.target.value }))}
+              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Client</label>
+            <input
+              value={form.client}
+              onChange={(e) => setForm((f) => ({ ...f, client: e.target.value }))}
+              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="sm:col-span-2 flex gap-2">
+            <button type="submit" className="btn-primary">Enregistrer</button>
+            <button type="button" onClick={() => setShowForm(false)} className="btn-outline">Annuler</button>
+          </div>
+        </form>
+      )}
+
+      <div className="card-white overflow-hidden">
+        {loading ? (
+          <p className="p-8 text-center text-brand-muted">Chargement...</p>
+        ) : documents.length === 0 ? (
+          <p className="p-8 text-center text-brand-muted">Aucun document. Ajoutez un contrat ou une pièce jointe.</p>
+        ) : (
+          <table className="min-w-full text-sm">
+            <thead className="table-head">
+              <tr>
+                {['Document', 'Type', 'Véhicule', 'Client', 'Statut', ''].map((h) => (
+                  <th key={h} className="table-th">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-brand-border">
+              {documents.map((doc) => (
+                <tr key={doc.id} className="table-row-hover">
+                  <td className="table-td">
+                    <div className="flex items-center gap-2">
+                      <FileText size={16} className="text-brand-red" />
+                      <div>
+                        <p className="font-semibold">{doc.title}</p>
+                        {doc.fileName && <p className="text-xs text-brand-muted">{doc.fileName}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="table-td">{doc.type}</td>
+                  <td className="table-td">{doc.vehicle || '—'}</td>
+                  <td className="table-td">{doc.client || '—'}</td>
+                  <td className="table-td"><span className="badge-green">{doc.status}</span></td>
+                  <td className="table-td">
+                    <button type="button" onClick={() => handleDelete(doc.id)} className="rounded-lg p-1.5 text-brand-muted hover:bg-red-500/10 hover:text-brand-red">
+                      <Trash2 size={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </DashboardShell>
   );

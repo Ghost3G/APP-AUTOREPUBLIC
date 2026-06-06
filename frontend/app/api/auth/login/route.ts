@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import type { User, AuthResponse } from '@/src/lib/auth';
+import type { AuthResponse } from '@/src/lib/auth';
+import type { AuthUser, UserRole } from '@/src/lib/authContext';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+import { API_BASE } from '@/src/lib/api';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+
+function normalizeUser(raw: Record<string, unknown>): AuthUser {
+  const role = String(raw.role ?? 'ADMIN').toUpperCase() as UserRole;
+  const site =
+    (raw.site_affectation as AuthUser['site_affectation']) ||
+    (raw.site as AuthUser['site_affectation']) ||
+    'Tous';
+
+  return {
+    id: Number(raw.id ?? 1),
+    name: String(raw.name ?? 'Admin'),
+    email: String(raw.email ?? ''),
+    role,
+    site_affectation: site,
+  };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,29 +32,47 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${API_URL}/auth/login`, {
+    const response = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
 
     if (!response.ok) {
-      return NextResponse.json(
-        { message: 'Identifiants incorrects' },
-        { status: 401 }
-      );
+      let message = 'Identifiants incorrects';
+      try {
+        const errorData = await response.json();
+        message = errorData.error || errorData.message || message;
+      } catch {
+        // ignore parse errors
+      }
+      return NextResponse.json({ message }, { status: 401 });
     }
 
     const data = await response.json();
+    const payload = data.data ?? data;
+    const user = normalizeUser(payload.user ?? {});
+    const token = (payload.token ?? payload.data?.token) as string;
 
-    // Transformer la réponse backend en réponse frontend
-    const authResponse: AuthResponse = {
-      user: data.user,
-      token: data.token,
+    const res = NextResponse.json({
+      user,
+      token,
       type: 'bearer',
-    };
+    } satisfies AuthResponse);
+    res.cookies.set('auth_token', token, {
+      path: '/',
+      maxAge: COOKIE_MAX_AGE,
+      sameSite: 'lax',
+      httpOnly: false,
+    });
+    res.cookies.set('auth_user', JSON.stringify(user), {
+      path: '/',
+      maxAge: COOKIE_MAX_AGE,
+      sameSite: 'lax',
+      httpOnly: false,
+    });
 
-    return NextResponse.json(authResponse);
+    return res;
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(

@@ -33,10 +33,10 @@ export function ProtectedRoute({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-slate-950">
+      <div className="flex h-screen items-center justify-center bg-brand-canvas">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-slate-700 border-t-red-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-400">Chargement...</p>
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-brand-border border-t-brand-red"></div>
+          <p className="text-brand-muted">Chargement...</p>
         </div>
       </div>
     );

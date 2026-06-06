@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+import { API_BASE } from '@/src/lib/api';
 
 export async function PUT(
   request: NextRequest,
@@ -10,7 +10,7 @@ export async function PUT(
     const authHeader = request.headers.get('Authorization');
     const body = await request.json();
 
-    const response = await fetch(`${API_URL}/users/${params.id}`, {
+    const response = await fetch(`${API_BASE}/users/${params.id}`, {
       method: 'PUT',
       headers: {
         'Authorization': authHeader || '',
@@ -44,7 +44,7 @@ export async function DELETE(
   try {
     const authHeader = request.headers.get('Authorization');
 
-    const response = await fetch(`${API_URL}/users/${params.id}`, {
+    const response = await fetch(`${API_BASE}/users/${params.id}`, {
       method: 'DELETE',
       headers: {
         'Authorization': authHeader || '',
