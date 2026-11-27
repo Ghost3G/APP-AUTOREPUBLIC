@@ -43,8 +43,8 @@ export default function DashboardPage() {
   const ui = useUi();
   const site = assignedSite(user) || readViewSite();
   const [kpis, setKpis] = useState<KpiItem[]>(baseKpis);
-  const [recentVehicles, setRecentVehicles] = useState([]);
-  const [recentRepairs, setRecentRepairs] = useState([]);
+  const [recentVehicles, setRecentVehicles] = useState<unknown[]>([]);
+  const [recentRepairs, setRecentRepairs] = useState<unknown[]>([]);
   const [activities, setActivities] = useState<DashboardActivity[]>([]);
   const [alerts, setAlerts] = useState<DashboardAlert[]>([]);
   const [isLoading, setIsLoading] = useState(true);

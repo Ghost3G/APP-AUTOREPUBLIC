@@ -10,8 +10,16 @@ export type User = {
   createdAt: string;
 };
 
+export type SessionUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  site_affectation: string;
+};
+
 export type AuthResponse = {
-  user: User;
+  user: SessionUser;
   token: string;
   type: 'bearer';
 };
