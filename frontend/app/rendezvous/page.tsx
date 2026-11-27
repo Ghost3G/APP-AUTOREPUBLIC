@@ -1,10 +1,11 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
 import StatCard from '@/components/ui/StatCard';
 import AddAppointmentModal from '@/components/dashboard/AddAppointmentModal';
+import { useUi } from '@/src/lib/i18n/ui';
 import { socket, useAuth } from '@/src/lib/authContext';
 import { Trash2 } from 'lucide-react';
 
@@ -20,12 +21,13 @@ interface Appointment {
 
 export default function RendezVousPage() {
   const { hasRole } = useAuth();
+  const ui = useUi();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadAppointments = () => {
-    fetch(apiUrl('appointments'))
+    apiFetch('appointments')
       .then(res => res.json())
       .then(data => {
         setAppointments(data);
@@ -61,7 +63,7 @@ export default function RendezVousPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer ce rendez-vous ?')) return;
     try {
-      const res = await fetch(apiUrl(`appointments/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`appointments/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setAppointments(prev => prev.filter(app => app.id !== id));
     } catch (err) {
@@ -95,9 +97,9 @@ export default function RendezVousPage() {
           <h2 className="text-xl font-semibold text-brand-heading mb-4">Prochains rendez-vous</h2>
           <div className="space-y-4">
             {isLoading ? (
-              <p className="text-brand-muted">Chargement de l'agenda...</p>
+              <p className="text-brand-muted">{ui.loadingAgenda}</p>
             ) : appointments.length === 0 ? (
-              <p className="text-brand-muted">Aucun rendez-vous planifié.</p>
+              <p className="text-brand-muted">{ui.noAppointment}</p>
             ) : (
               appointments.map((item) => (
                 <div key={item.id} className="flex items-center justify-between rounded-3xl border border-brand-border bg-[var(--table-head)] p-5 transition hover:border-brand-muted/30">

@@ -5,8 +5,14 @@ import type { AuthUser, UserRole } from '@/src/lib/authContext';
 import { API_BASE } from '@/src/lib/api';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 
+function normalizeRole(raw: unknown): UserRole {
+  const upper = String(raw ?? 'ADMIN').toUpperCase().trim().replace(/\s+/g, '_');
+  if (upper === 'AGENT') return 'RECEPTIONNISTE';
+  return upper as UserRole;
+}
+
 function normalizeUser(raw: Record<string, unknown>): AuthUser {
-  const role = String(raw.role ?? 'ADMIN').toUpperCase() as UserRole;
+  const role = normalizeRole(raw.role);
   const site =
     (raw.site_affectation as AuthUser['site_affectation']) ||
     (raw.site as AuthUser['site_affectation']) ||
@@ -54,6 +60,17 @@ export async function POST(request: NextRequest) {
     const user = normalizeUser(payload.user ?? {});
     const token = (payload.token ?? payload.data?.token) as string;
 
+    if (!token || token.split('.').length !== 3) {
+      console.error('Backend auth invalide — token JWT attendu, reçu:', token?.slice?.(0, 20));
+      return NextResponse.json(
+        {
+          message:
+            'Backend obsolète ou arrêté. Redémarrez-le : cd backend && npm run dev',
+        },
+        { status: 503 }
+      );
+    }
+
     const res = NextResponse.json({
       user,
       token,
@@ -63,13 +80,8 @@ export async function POST(request: NextRequest) {
       path: '/',
       maxAge: COOKIE_MAX_AGE,
       sameSite: 'lax',
-      httpOnly: false,
-    });
-    res.cookies.set('auth_user', JSON.stringify(user), {
-      path: '/',
-      maxAge: COOKIE_MAX_AGE,
-      sameSite: 'lax',
-      httpOnly: false,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
     });
 
     return res;

@@ -3,10 +3,9 @@
 import DashboardShell from '@/components/dashboard/Shell';
 import ShowroomTable from '@/components/dashboard/ShowroomTable';
 import AddVehicleModal from '@/components/dashboard/AddVehicleModal';
-import { useMemo, useState } from 'react';
-import { apiUrl } from '@/src/lib/api';
-import { showroomStats } from '@/src/lib/constants';
-import { defaultVehicleFilters, type VehicleFilters } from '@/src/lib/vehicleFilters';
+import { useMemo, useState, useEffect } from 'react';
+import { apiFetch, fetchShowroomStats } from '@/src/lib/api';
+import { defaultVehicleFilters, isShowroomVehicle, type VehicleFilters } from '@/src/lib/vehicleFilters';
 import { useToast } from '@/components/ui/Toast';
 import type { Vehicle } from '@/types';
 import { Download, Plus, SlidersHorizontal, Search, Car, CheckCircle2, Clock, CircleDollarSign, Receipt } from 'lucide-react';
@@ -14,17 +13,36 @@ import Link from 'next/link';
 
 const statIcons = [Car, CheckCircle2, Clock, CircleDollarSign];
 
+const statLabels = ['Total véhicules', 'Disponibles', 'Réservés', 'Vendus'];
+
 export default function ShowroomPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
   const [draftFilters, setDraftFilters] = useState<VehicleFilters>(defaultVehicleFilters);
   const [filters, setFilters] = useState<VehicleFilters>(defaultVehicleFilters);
+  const [stats, setStats] = useState({ total: 0, disponible: 0, reserve: 0, vendu: 0 });
   const { success, error } = useToast();
+
+  useEffect(() => {
+    fetchShowroomStats()
+      .then(setStats)
+      .catch((err) => console.error(err));
+  }, []);
+
+  const showroomStatCards = useMemo(
+    () => [
+      { label: statLabels[0], value: String(stats.total), bg: 'bg-blue-50 dark:bg-blue-500/15', color: 'text-blue-600' },
+      { label: statLabels[1], value: String(stats.disponible), bg: 'bg-emerald-50 dark:bg-emerald-500/15', color: 'text-emerald-600' },
+      { label: statLabels[2], value: String(stats.reserve), bg: 'bg-orange-50 dark:bg-orange-500/15', color: 'text-orange-600' },
+      { label: statLabels[3], value: String(stats.vendu), bg: 'bg-violet-50 dark:bg-violet-500/15', color: 'text-violet-600' },
+    ],
+    [stats]
+  );
 
   const handleExport = async () => {
     try {
-      const res = await fetch(apiUrl('vehicles'));
-      const data = await res.json();
+      const res = await apiFetch('vehicles');
+      const data = (await res.json()).filter(isShowroomVehicle);
       const csv = [
         ['ID', 'Marque', 'Modèle', 'Année', 'Kilométrage', 'VIN', 'Prix Achat', 'Prix Vente', 'Statut'].join(','),
         ...data.map((v: Vehicle) =>
@@ -94,7 +112,7 @@ export default function ShowroomPage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {showroomStats.map((stat, i) => {
+            {showroomStatCards.map((stat, i) => {
               const Icon = statIcons[i] ?? Car;
               return (
                 <div key={stat.label} className="card-white flex items-center justify-between p-5">

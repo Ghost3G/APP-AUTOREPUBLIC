@@ -28,11 +28,9 @@ export default function SetupPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="rounded-xl bg-white p-3 shadow-lg">
-              <img src="/logo.png" alt="Auto Republic Logo" className="h-16 w-auto object-contain" />
-            </div>
+            <img src="/logo.png" alt="AUTO RECHANGE" className="mx-auto h-16 w-auto object-contain" />
           </div>
-          <p className="text-xs uppercase tracking-[0.45em] text-brand-muted">MANAGER</p>
+          <p className="text-xs uppercase tracking-[0.45em] text-brand-muted">Depuis 1989</p>
         </div>
 
         <div className="rounded-[2rem] border border-white/10 bg-slate-900/95 p-8 shadow-2xl space-y-6">

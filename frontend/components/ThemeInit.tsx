@@ -1,6 +1,6 @@
 import Script from 'next/script';
 
-const themeScript = `
+const initScript = `
 (function () {
   try {
     var mode = localStorage.getItem('ar_theme') || 'light';
@@ -9,6 +9,21 @@ const themeScript = `
     root.classList.toggle('dark', dark);
     root.dataset.theme = dark ? 'dark' : 'light';
     root.style.colorScheme = dark ? 'dark' : 'light';
+
+    var locale = localStorage.getItem('ar_locale') || 'fr';
+    if (locale !== 'fr' && locale !== 'en' && locale !== 'ar') locale = 'fr';
+    root.lang = locale;
+    root.dir = locale === 'ar' ? 'rtl' : 'ltr';
+
+    var density = 'comfortable';
+    var guestPrefs = localStorage.getItem('ar_guest_prefs');
+    if (guestPrefs) {
+      try {
+        var parsed = JSON.parse(guestPrefs);
+        if (parsed.density === 'compact') density = 'compact';
+      } catch (e) {}
+    }
+    document.body && (document.body.dataset.density = density);
   } catch (e) {}
 })();
 `;
@@ -16,9 +31,9 @@ const themeScript = `
 export default function ThemeInit() {
   return (
     <Script
-      id="theme-init"
+      id="app-preferences-init"
       strategy="beforeInteractive"
-      dangerouslySetInnerHTML={{ __html: themeScript }}
+      dangerouslySetInnerHTML={{ __html: initScript }}
     />
   );
 }

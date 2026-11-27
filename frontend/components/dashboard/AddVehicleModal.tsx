@@ -19,6 +19,17 @@ const emptyForm = {
   purchasePrice: 0,
   salePrice: 0,
   coverImage: '/images/cars/placeholder.png',
+  currency: 'USD',
+  origin: 'Achat Auto Rechange',
+  vehicle_type: 'Occasion',
+  condition_state: '',
+  color: '',
+  fuel: '',
+  supplier: '',
+  entry_date: new Date().toISOString().slice(0, 10),
+  keys_count: 0,
+  observations: '',
+  site: 'showroom',
 };
 
 export default function AddVehicleModal({ isOpen, onClose, onSuccess, vehicle = null }: AddVehicleModalProps) {
@@ -40,6 +51,17 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess, vehicle = 
         purchasePrice: Number(vehicle.purchasePrice) || 0,
         salePrice: Number(vehicle.salePrice) || 0,
         coverImage: vehicle.coverImage ?? '/images/cars/placeholder.png',
+        currency: vehicle.currency || 'USD',
+        origin: vehicle.origin || 'Achat Auto Rechange',
+        vehicle_type: vehicle.vehicle_type || 'Occasion',
+        condition_state: vehicle.condition_state || '',
+        color: vehicle.color || '',
+        fuel: vehicle.fuel || '',
+        supplier: vehicle.supplier || '',
+        entry_date: vehicle.entry_date || new Date().toISOString().slice(0, 10),
+        keys_count: Number(vehicle.keys_count) || 0,
+        observations: vehicle.observations || '',
+        site: vehicle.site || 'showroom',
       });
     } else {
       setFormData(emptyForm);
@@ -142,7 +164,62 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess, vehicle = 
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-semibold text-brand-muted">Prix d&apos;achat ($)</label>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Devise</label>
+              <select value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} className="input-field rounded-full px-5 py-3">
+                <option value="USD">USD</option>
+                <option value="CDF">CDF</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Site</label>
+              <select value={formData.site} onChange={(e) => setFormData({ ...formData, site: e.target.value })} className="input-field rounded-full px-5 py-3">
+                <option value="showroom">Showroom</option>
+                <option value="garage_limete">Garage Limete</option>
+                <option value="garage_gombe">Garage Gombe</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Origine</label>
+              <select value={formData.origin} onChange={(e) => setFormData({ ...formData, origin: e.target.value })} className="input-field rounded-full px-5 py-3">
+                <option>Achat Auto Rechange</option>
+                <option>Dépôt-vente</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Type</label>
+              <select value={formData.vehicle_type} onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })} className="input-field rounded-full px-5 py-3">
+                <option>Occasion</option>
+                <option>Neuf</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Couleur</label>
+              <input type="text" value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })} className="input-field rounded-full px-5 py-3" />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Carburant</label>
+              <select value={formData.fuel} onChange={(e) => setFormData({ ...formData, fuel: e.target.value })} className="input-field rounded-full px-5 py-3">
+                <option value="">—</option>
+                <option>Essence</option>
+                <option>Diesel</option>
+                <option>Hybride</option>
+                <option>Électrique</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Fournisseur</label>
+              <input type="text" value={formData.supplier} onChange={(e) => setFormData({ ...formData, supplier: e.target.value })} className="input-field rounded-full px-5 py-3" />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Clés remises</label>
+              <input type="number" value={formData.keys_count} onChange={(e) => setFormData({ ...formData, keys_count: parseInt(e.target.value, 10) || 0 })} className="input-field rounded-full px-5 py-3" />
+            </div>
+            <div className="col-span-2">
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Observations</label>
+              <input type="text" value={formData.observations} onChange={(e) => setFormData({ ...formData, observations: e.target.value })} className="input-field rounded-full px-5 py-3" />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Prix d&apos;achat</label>
               <input
                 type="number"
                 value={formData.purchasePrice}
@@ -152,7 +229,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess, vehicle = 
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-semibold text-brand-muted">Prix de vente cible ($)</label>
+              <label className="mb-2 block text-sm font-semibold text-brand-muted">Prix de vente cible</label>
               <input
                 type="number"
                 value={formData.salePrice}

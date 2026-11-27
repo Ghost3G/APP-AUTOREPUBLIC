@@ -3,7 +3,7 @@ import DepensesPageClient from './DepensesPageClient';
 
 export default function DepensesPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-brand-muted">Chargement...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-brand-muted">…</div>}>
       <DepensesPageClient />
     </Suspense>
   );

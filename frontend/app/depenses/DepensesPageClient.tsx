@@ -10,18 +10,15 @@ import {
   fetchDailyExpenseSummary,
   fetchDailyExpenses,
   type DailyExpense,
-  type DailyExpenseSite,
   type DailyExpenseSummary,
 } from '@/src/lib/api';
 import { socket, useAuth } from '@/src/lib/authContext';
 import { useToast } from '@/components/ui/Toast';
+import { siteLabel, normalizeExpenseSite } from '@/src/lib/sites';
+import { useUi } from '@/src/lib/i18n/ui';
+import { useSiteCatalog } from '@/src/lib/siteCatalog';
+import { useLocale } from '@/src/lib/localeContext';
 import { Car, Hammer, Plus, Receipt, Trash2 } from 'lucide-react';
-
-const siteTabs: { id: DailyExpenseSite | 'all'; label: string; icon: typeof Car }[] = [
-  { id: 'all', label: 'Global', icon: Receipt },
-  { id: 'showroom', label: 'Showroom', icon: Car },
-  { id: 'garage', label: 'Garage', icon: Hammer },
-];
 
 function formatMoney(value: number) {
   return `${value.toLocaleString('fr-FR')} $`;
@@ -29,13 +26,27 @@ function formatMoney(value: number) {
 
 export default function DepensesPageClient() {
   const searchParams = useSearchParams();
-  const initialSite = searchParams.get('site');
+  const initialSite = normalizeExpenseSite(searchParams.get('site'));
   const { hasRole } = useAuth();
   const { success, error: toastError } = useToast();
+  const { locale } = useLocale();
+  const { sites } = useSiteCatalog();
+  const ui = useUi();
 
-  const [activeTab, setActiveTab] = useState<DailyExpenseSite | 'all'>(
-    initialSite === 'garage' ? 'garage' : initialSite === 'showroom' ? 'showroom' : 'all'
+  const siteTabs = useMemo(
+    () => [
+      { id: 'all' as const, label: ui.global, icon: Receipt },
+      { id: 'showroom' as const, label: ui.showroomSales, icon: Car },
+      ...sites.filter((site) => site.id !== 'showroom').map((site) => ({
+        id: site.id,
+        label: site.label || siteLabel(site.id, locale, true),
+        icon: Hammer,
+      })),
+    ],
+    [locale, sites, ui]
   );
+
+  const [activeTab, setActiveTab] = useState<string>(initialSite ?? 'all');
   const [expenses, setExpenses] = useState<DailyExpense[]>([]);
   const [summary, setSummary] = useState<DailyExpenseSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,12 +90,12 @@ export default function DepensesPageClient() {
   const stats = useMemo(() => {
     if (!summary) return null;
     if (activeTab === 'showroom') return summary.showroom;
-    if (activeTab === 'garage') return summary.garage;
+    if (activeTab === 'garage_limete') return summary.garage_limete;
+    if (activeTab === 'garage_gombe') return summary.garage_gombe;
     return summary.general;
   }, [summary, activeTab]);
 
-  const modalDefaultSite: DailyExpenseSite =
-    activeTab === 'garage' ? 'garage' : activeTab === 'showroom' ? 'showroom' : 'showroom';
+  const modalDefaultSite = activeTab !== 'all' ? activeTab : 'showroom';
 
   const handleDelete = async (id: number) => {
     if (!confirm('Supprimer cette dépense ? Le total net sera recalculé.')) return;
@@ -148,20 +159,20 @@ export default function DepensesPageClient() {
 
         <section className="card-white overflow-hidden">
           <div className="border-b border-brand-border px-5 py-4">
-            <h2 className="text-lg font-semibold text-brand-heading">Journal des dépenses</h2>
+            <h2 className="text-lg font-semibold text-brand-heading">{ui.expenseJournal}</h2>
           </div>
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="table-head">
                 <tr>
-                  <th className="table-th">Réf.</th>
-                  <th className="table-th">Extension</th>
-                  <th className="table-th">Catégorie</th>
-                  <th className="table-th">Description</th>
-                  <th className="table-th">Montant</th>
-                  <th className="table-th">Date</th>
-                  <th className="table-th text-right">Actions</th>
+                  <th className="table-th">{ui.ref}</th>
+                  <th className="table-th">{ui.extension}</th>
+                  <th className="table-th">{ui.category}</th>
+                  <th className="table-th">{ui.description}</th>
+                  <th className="table-th">{ui.amount}</th>
+                  <th className="table-th">{ui.date}</th>
+                  <th className="table-th text-right">{ui.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-border">
@@ -183,7 +194,7 @@ export default function DepensesPageClient() {
                       <td className="table-td font-medium">{item.reference}</td>
                       <td className="table-td">
                         <span className={`badge-${item.site === 'showroom' ? 'red' : 'blue'} capitalize`}>
-                          {item.site === 'showroom' ? 'Showroom' : 'Garage'}
+                          {siteLabel(normalizeExpenseSite(item.site) ?? 'showroom', locale, true)}
                         </span>
                       </td>
                       <td className="table-td text-brand-muted">{item.category}</td>

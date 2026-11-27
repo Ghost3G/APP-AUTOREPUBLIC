@@ -15,6 +15,8 @@ const config: Config = {
       },
       colors: {
         brand: {
+          blue: 'var(--brand-blue)',
+          yellow: 'var(--brand-yellow)',
           red: 'var(--brand-red)',
           'red-dark': 'var(--brand-red-dark)',
           'red-hover': 'var(--brand-red-hover)',

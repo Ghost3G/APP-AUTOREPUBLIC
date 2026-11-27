@@ -1,3 +1,7 @@
+/** @deprecated Utiliser `npm run dev` (server.js). Ce fichier ne doit plus être lancé. */
+console.error('mock_server.js est obsolète. Lancez : cd backend && npm run dev');
+process.exit(1);
+
 const http = require('http');
 
 const vehicles = [

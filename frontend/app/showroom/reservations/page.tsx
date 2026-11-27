@@ -1,5 +1,5 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
@@ -26,7 +26,7 @@ export default function ReservationsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadReservations = () => {
-    fetch(apiUrl('reservations'))
+    apiFetch('reservations')
       .then(res => res.json())
       .then(data => {
         setReservations(data);
@@ -59,7 +59,7 @@ export default function ReservationsPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment annuler cette réservation ?')) return;
     try {
-      const res = await fetch(apiUrl(`reservations/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`reservations/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setReservations(prev => prev.filter(r => r.id !== id));
     } catch (err) {

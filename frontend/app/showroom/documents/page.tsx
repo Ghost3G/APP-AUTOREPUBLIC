@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
+import { useUi } from '@/src/lib/i18n/ui';
 import { apiFetch } from '@/src/lib/api';
 import { socket } from '@/src/lib/authContext';
 import { FileText, Plus, Trash2 } from 'lucide-react';
@@ -18,10 +19,12 @@ type DocumentItem = {
 };
 
 export default function DocumentsPage() {
+  const ui = useUi();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: '', type: 'Contrat', vehicle: '', client: '', fileName: '' });
+  const [fileContent, setFileContent] = useState<string | null>(null);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -51,16 +54,36 @@ export default function DocumentsPage() {
       const res = await apiFetch('documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          fileContent: fileContent || undefined,
+        }),
       });
       if (res.ok) {
         setForm({ title: '', type: 'Contrat', vehicle: '', client: '', fileName: '' });
+        setFileContent(null);
         setShowForm(false);
         await loadDocuments();
       }
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const handleFileChange = (file: File | null) => {
+    if (!file) {
+      setFileContent(null);
+      setForm((f) => ({ ...f, fileName: '' }));
+      return;
+    }
+    setForm((f) => ({ ...f, fileName: file.name }));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      setFileContent(base64);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleDelete = async (id: number) => {
@@ -115,12 +138,11 @@ export default function DocumentsPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Fichier (réf.)</label>
+            <label className="mb-1 block text-sm font-medium">Fichier</label>
             <input
-              value={form.fileName}
-              onChange={(e) => setForm((f) => ({ ...f, fileName: e.target.value }))}
+              type="file"
+              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
               className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
-              placeholder="contrat_LC300.pdf"
             />
           </div>
           <div>
@@ -140,17 +162,17 @@ export default function DocumentsPage() {
             />
           </div>
           <div className="sm:col-span-2 flex gap-2">
-            <button type="submit" className="btn-primary">Enregistrer</button>
-            <button type="button" onClick={() => setShowForm(false)} className="btn-outline">Annuler</button>
+            <button type="submit" className="btn-primary">{ui.record}</button>
+            <button type="button" onClick={() => setShowForm(false)} className="btn-outline">{ui.cancel}</button>
           </div>
         </form>
       )}
 
       <div className="card-white overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-brand-muted">Chargement...</p>
+          <p className="p-8 text-center text-brand-muted">{ui.loading}</p>
         ) : documents.length === 0 ? (
-          <p className="p-8 text-center text-brand-muted">Aucun document. Ajoutez un contrat ou une pièce jointe.</p>
+          <p className="p-8 text-center text-brand-muted">{ui.noDocument}</p>
         ) : (
           <table className="min-w-full text-sm">
             <thead className="table-head">

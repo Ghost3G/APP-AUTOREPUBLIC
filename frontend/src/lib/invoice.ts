@@ -1,5 +1,35 @@
 export const VAT_RATE = 0.16;
 
+export type InvoiceDocType = 'facture' | 'proforma';
+export type InvoiceSite = 'showroom' | 'garage_limete' | 'garage_gombe' | 'garage_lubumbashi' | 'garage_kolwezi';
+
+export type InvoiceRecord = {
+  id: number;
+  reference: string;
+  client: string;
+  amount: number;
+  status: string;
+  date: string;
+  doc_type?: InvoiceDocType | null;
+  site?: InvoiceSite | 'garage' | null;
+  description?: string | null;
+  lines?: string | null;
+  currency?: string | null;
+};
+
+export function normalizeInvoiceDocType(value?: string | null): InvoiceDocType {
+  return value === 'proforma' ? 'proforma' : 'facture';
+}
+
+export function normalizeInvoiceSite(value?: string | null): string {
+  if (value && /^site_[a-z0-9_]+$/.test(value)) return value;
+  if (value === 'garage_lubumbashi') return 'garage_lubumbashi';
+  if (value === 'garage_kolwezi') return 'garage_kolwezi';
+  if (value === 'garage_gombe') return 'garage_gombe';
+  if (value === 'garage_limete' || value === 'garage') return 'garage_limete';
+  return 'showroom';
+}
+
 /** Format papier A4 (portrait) */
 export const A4_WIDTH_MM = 210;
 export const A4_HEIGHT_MM = 297;

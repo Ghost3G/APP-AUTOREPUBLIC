@@ -1,4 +1,4 @@
-export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'RESPONSABLE_GARAGE' | 'RESPONSABLE_SHOWROOM' | 'RECEPTIONNISTE' | 'TECHNICIEN' | 'COMPTABLE';
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'ADMIN_SITE' | 'RESPONSABLE_GARAGE' | 'RESPONSABLE_SHOWROOM' | 'RECEPTIONNISTE' | 'TECHNICIEN' | 'COMPTABLE';
 
 export type User = {
   id: number;
@@ -76,6 +76,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'manage_invoices',
     'view_payments',
     'view_rapports',
+  ],
+  ADMIN_SITE: [
+    'view_dashboard',
+    'view_showroom',
+    'view_garage',
+    'view_clients',
+    'view_facturation',
+    'view_stock',
   ],
 };
 

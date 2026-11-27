@@ -1,3 +1,7 @@
+export function isShowroomVehicle(vehicle: { site?: string | null }) {
+  return !String(vehicle.site || '').startsWith('garage');
+}
+
 export type VehicleFilters = {
   search: string;
   status: string;

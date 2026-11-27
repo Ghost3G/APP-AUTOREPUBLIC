@@ -1,5 +1,5 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
@@ -25,7 +25,7 @@ export default function FinancesPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadTransactions = () => {
-    fetch(apiUrl('transactions'))
+    apiFetch('transactions')
       .then(res => res.json())
       .then(data => {
         setTransactions(data);
@@ -54,7 +54,7 @@ export default function FinancesPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer cette transaction ?')) return;
     try {
-      const res = await fetch(apiUrl(`transactions/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`transactions/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setTransactions(prev => prev.filter(trx => trx.id !== id));
     } catch (err) {

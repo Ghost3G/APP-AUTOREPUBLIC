@@ -19,8 +19,7 @@ export async function POST(request: NextRequest) {
     }
 
     const res = NextResponse.json({ message: 'Déconnexion réussie' });
-    res.cookies.set('auth_token', '', { path: '/', maxAge: 0 });
-    res.cookies.set('auth_user', '', { path: '/', maxAge: 0 });
+    res.cookies.set('auth_token', '', { path: '/', maxAge: 0, httpOnly: true });
     return res;
   } catch (error) {
     console.error('Logout error:', error);

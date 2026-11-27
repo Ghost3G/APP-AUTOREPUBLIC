@@ -9,6 +9,7 @@ import AddVehicleModal from '@/components/dashboard/AddVehicleModal';
 import { apiFetch } from '@/src/lib/api';
 import type { Vehicle } from '@/types';
 import { ArrowLeft, Edit2 } from 'lucide-react';
+import { useUi } from '@/src/lib/i18n/ui';
 import { useAuth } from '@/src/lib/authContext';
 
 function mapStatus(s?: string) {
@@ -21,6 +22,7 @@ export default function VehicleDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { hasRole } = useAuth();
+  const ui = useUi();
   const id = params?.id as string;
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,7 @@ export default function VehicleDetailPage() {
       </div>
 
       {loading ? (
-        <div className="card-white p-10 text-center text-brand-muted">Chargement...</div>
+        <div className="card-white p-10 text-center text-brand-muted">{ui.loading}</div>
       ) : error || !vehicle ? (
         <div className="card-white p-10 text-center">
           <p className="text-brand-muted">{error || 'Véhicule introuvable'}</p>
@@ -74,7 +76,7 @@ export default function VehicleDetailPage() {
             {vehicle.coverImage ? (
               <img src={vehicle.coverImage} alt={`${vehicle.brand} ${vehicle.model}`} className="h-56 w-full object-cover" />
             ) : (
-              <div className="flex h-56 items-center justify-center bg-[var(--table-head)] text-brand-muted">Aucune image</div>
+              <div className="flex h-56 items-center justify-center bg-[var(--table-head)] text-brand-muted">{ui.noImage}</div>
             )}
           </div>
 

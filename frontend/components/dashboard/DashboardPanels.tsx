@@ -11,14 +11,9 @@ import {
   Eye,
 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
-import {
-  recentActivities,
-  dashboardAlerts,
-  recentShowroomVehicles,
-  workOrders,
-} from '@/src/lib/constants';
+import { useStatusLabel, useUi } from '@/src/lib/i18n/ui';
 
-const activityIcons = {
+const activityIcons: Record<string, typeof Car> = {
   sale: Car,
   payment: CreditCard,
   vehicle: Car,
@@ -26,79 +21,104 @@ const activityIcons = {
   transfer: ArrowRightLeft,
 };
 
-const alertColors = {
+const alertColors: Record<string, string> = {
   orange: 'text-orange-600 bg-orange-50 dark:bg-orange-500/15 dark:text-orange-400',
   red: 'text-brand-red bg-red-50 dark:bg-red-500/15',
   blue: 'text-blue-600 bg-blue-50 dark:bg-blue-500/15 dark:text-blue-400',
   green: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-400',
 };
 
-export function ActivitiesPanel() {
+export type DashboardActivity = {
+  id: string;
+  time: string;
+  message: string;
+  type: string;
+};
+
+export type DashboardAlert = {
+  id: string;
+  message: string;
+  severity: keyof typeof alertColors;
+  href?: string;
+};
+
+export function ActivitiesPanel({ activities = [] }: { activities?: DashboardActivity[] }) {
+  const ui = useUi();
   return (
     <div className="card-white p-5">
-      <h3 className="text-base font-bold text-brand-heading">Activités récentes</h3>
-      <ul className="mt-4 space-y-4">
-        {recentActivities.map((item) => {
-          const Icon = activityIcons[item.type];
-          return (
-            <li key={item.id} className="flex gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--table-head)]">
-                <Icon size={16} className="text-brand-muted" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm text-brand-heading">{item.message}</p>
-                <p className="mt-0.5 text-xs text-brand-muted">{item.time}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <h3 className="text-base font-bold text-brand-heading">{ui.recentActivity}</h3>
+      {activities.length === 0 ? (
+        <p className="mt-4 text-sm text-brand-muted">{ui.noActivity}</p>
+      ) : (
+        <ul className="mt-4 space-y-4">
+          {activities.map((item) => {
+            const Icon = activityIcons[item.type] ?? Car;
+            return (
+              <li key={item.id} className="flex gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--table-head)]">
+                  <Icon size={16} className="text-brand-muted" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm text-brand-heading">{item.message}</p>
+                  <p className="mt-0.5 text-xs text-brand-muted">{item.time}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <Link href="/showroom" className="mt-4 inline-block text-sm font-semibold text-brand-red hover:underline">
-        Voir le showroom
+        {ui.seeShowroom}
       </Link>
     </div>
   );
 }
 
-export function AlertsPanel() {
+export function AlertsPanel({ alerts = [] }: { alerts?: DashboardAlert[] }) {
+  const ui = useUi();
   return (
     <div className="card-white p-5">
-      <h3 className="text-base font-bold text-brand-heading">Alertes</h3>
-      <ul className="mt-4 space-y-3">
-        {dashboardAlerts.map((alert) => (
-          <li
-            key={alert.id}
-            className="flex items-center justify-between gap-2 rounded-lg border border-brand-border px-3 py-2.5"
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full ${alertColors[alert.severity]}`}
-              >
-                <AlertTriangle size={14} />
-              </span>
-              <span className="text-sm text-brand-heading">{alert.message}</span>
-            </div>
-            <Link href="/facturation" className="shrink-0 text-xs font-semibold text-brand-red hover:underline">
-              Voir &gt;
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <h3 className="text-base font-bold text-brand-heading">{ui.alerts}</h3>
+      {alerts.length === 0 ? (
+        <p className="mt-4 text-sm text-brand-muted">{ui.noAlerts}</p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {alerts.map((alert) => (
+            <li
+              key={alert.id}
+              className="flex items-center justify-between gap-2 rounded-lg border border-brand-border px-3 py-2.5"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full ${alertColors[alert.severity] ?? alertColors.orange}`}
+                >
+                  <AlertTriangle size={14} />
+                </span>
+                <span className="text-sm text-brand-heading">{alert.message}</span>
+              </div>
+              <Link href={alert.href || '/dashboard'} className="shrink-0 text-xs font-semibold text-brand-red hover:underline">
+                {ui.see} &gt;
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 export function RecentVehiclesTable({ vehicles = [] }: { vehicles?: any[] }) {
+  const ui = useUi();
   if (!vehicles || vehicles.length === 0) {
     return (
       <div className="card-white overflow-hidden">
         <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
-          <h3 className="font-bold text-brand-heading">Véhicules récents — Showroom</h3>
+          <h3 className="font-bold text-brand-heading">{ui.recentVehicles}</h3>
           <Link href="/showroom" className="text-sm font-semibold text-brand-red hover:underline">
-            Voir tout &gt;
+            {ui.seeAll} &gt;
           </Link>
         </div>
-        <div className="p-8 text-center text-sm text-brand-muted">Aucun véhicule récent.</div>
+        <div className="p-8 text-center text-sm text-brand-muted">{ui.noRecentVehicle}</div>
       </div>
     );
   }
@@ -106,9 +126,9 @@ export function RecentVehiclesTable({ vehicles = [] }: { vehicles?: any[] }) {
   return (
     <div className="card-white overflow-hidden">
       <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
-        <h3 className="font-bold text-brand-heading">Véhicules récents — Showroom</h3>
+        <h3 className="font-bold text-brand-heading">{ui.recentVehicles}</h3>
         <Link href="/showroom" className="text-sm font-semibold text-brand-red hover:underline">
-          Voir tout &gt;
+          {ui.seeAll} &gt;
         </Link>
       </div>
       <div className="overflow-x-auto">
@@ -154,16 +174,17 @@ export function RecentVehiclesTable({ vehicles = [] }: { vehicles?: any[] }) {
 }
 
 export function WorkOrdersTable({ repairs = [] }: { repairs?: any[] }) {
+  const ui = useUi();
   if (!repairs || repairs.length === 0) {
     return (
       <div className="card-white overflow-hidden">
         <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
-          <h3 className="font-bold text-brand-heading">Ordres de travail en cours</h3>
-          <Link href="/garage" className="text-sm font-semibold text-brand-red hover:underline">
-            Voir tout &gt;
+          <h3 className="font-bold text-brand-heading">{ui.workOrders}</h3>
+          <Link href="/garage/limete" className="text-sm font-semibold text-brand-red hover:underline">
+            {ui.seeAll} &gt;
           </Link>
         </div>
-        <div className="p-8 text-center text-sm text-brand-muted">Aucune réparation récente.</div>
+        <div className="p-8 text-center text-sm text-brand-muted">{ui.noRecentRepair}</div>
       </div>
     );
   }
@@ -171,16 +192,16 @@ export function WorkOrdersTable({ repairs = [] }: { repairs?: any[] }) {
   return (
     <div className="card-white overflow-hidden">
       <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
-        <h3 className="font-bold text-brand-heading">Ordres de travail en cours</h3>
-        <Link href="/garage" className="text-sm font-semibold text-brand-red hover:underline">
-          Voir tout &gt;
+        <h3 className="font-bold text-brand-heading">{ui.workOrders}</h3>
+        <Link href="/garage/limete" className="text-sm font-semibold text-brand-red hover:underline">
+          {ui.seeAll} &gt;
         </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full">
           <thead className="table-head">
             <tr>
-              {['N° OT', 'Véhicule', 'Client', 'Technicien', 'Statut', ''].map((h) => (
+              {['N° OT', 'Véhicule', 'Client', 'Employé', 'Statut', ''].map((h) => (
                 <th key={h} className="table-th">
                   {h}
                 </th>
@@ -198,7 +219,7 @@ export function WorkOrdersTable({ repairs = [] }: { repairs?: any[] }) {
                   <StatusBadge status={o.status} />
                 </td>
                 <td className="table-td">
-                  <Link href="/garage" className="inline-block rounded-lg p-1.5 text-brand-muted transition hover:bg-[var(--hover-subtle)]">
+                  <Link href="/garage/limete" className="inline-block rounded-lg p-1.5 text-brand-muted transition hover:bg-[var(--hover-subtle)]">
                     <Eye size={18} />
                   </Link>
                 </td>

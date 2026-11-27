@@ -1,5 +1,5 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
@@ -24,7 +24,7 @@ export default function TransfersPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadTransfers = () => {
-    fetch(apiUrl('transfers'))
+    apiFetch('transfers')
       .then(res => res.json())
       .then(data => {
         setTransfers(data);
@@ -57,7 +57,7 @@ export default function TransfersPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer ce transfert ?')) return;
     try {
-      const res = await fetch(apiUrl(`transfers/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`transfers/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setTransfers(prev => prev.filter(t => t.id !== id));
     } catch (err) {

@@ -1,4 +1,5 @@
-import { apiUrl } from '@/src/lib/api';
+import { useUi } from '@/src/lib/i18n/ui';
+import { apiFetch } from '@/src/lib/api';
 import React, { useState } from 'react';
 
 type AddReservationModalProps = {
@@ -8,6 +9,7 @@ type AddReservationModalProps = {
 };
 
 export default function AddReservationModal({ isOpen, onClose, onSuccess }: AddReservationModalProps) {
+  const ui = useUi();
   const [formData, setFormData] = useState({
     vehicle: '',
     client: '',
@@ -28,7 +30,7 @@ export default function AddReservationModal({ isOpen, onClose, onSuccess }: AddR
     setError(null);
 
     try {
-      const res = await fetch(apiUrl('reservations'), {
+      const res = await apiFetch('reservations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -49,7 +51,7 @@ export default function AddReservationModal({ isOpen, onClose, onSuccess }: AddR
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="w-full max-w-lg rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
-        <h2 className="text-2xl font-bold text-brand-heading mb-6">Nouvelle Réservation</h2>
+        <h2 className="text-2xl font-bold text-brand-heading mb-6">{ui.newReservation}</h2>
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">

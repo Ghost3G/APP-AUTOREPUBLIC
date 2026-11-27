@@ -1,5 +1,5 @@
 const appConfig = {
-  name: 'AUTO REPUBLIC MANAGER',
+  name: 'AUTO RECHANGE',
   appKey: process.env.APP_KEY || 'auto_republic_app_key',
   http: {
     cookie: {

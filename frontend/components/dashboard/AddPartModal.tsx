@@ -1,20 +1,32 @@
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
+import { useUi } from '@/src/lib/i18n/ui';
+import { useSiteCatalog } from '@/src/lib/siteCatalog';
 import React, { useState } from 'react';
 
-type AddPartModalProps = {
+const CATEGORIES = ['Pièce d\'origine', 'Accessoire', 'Mécanique', 'Pneumatique', 'Batterie', 'Entretien', 'Freinage', 'Filtration', 'Électricité', 'Autre'];
+
+type Props = {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  lockedSite: string | null;
 };
 
-export default function AddPartModal({ isOpen, onClose, onSuccess }: AddPartModalProps) {
+export default function AddPartModal({ isOpen, onClose, onSuccess, lockedSite }: Props) {
+  const { sites } = useSiteCatalog();
+  const ui = useUi();
   const [formData, setFormData] = useState({
     name: '',
-    category: 'Moteur',
-    stock: 0,
-    price: 0,
+    reference: '',
+    brand: '',
+    category: CATEGORIES[0],
+    stock: '',
+    price: '',
+    purchase_price: '',
+    currency: 'USD',
+    min_stock: '5',
+    site: lockedSite || 'showroom',
   });
-
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,19 +36,35 @@ export default function AddPartModal({ isOpen, onClose, onSuccess }: AddPartModa
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-
     try {
-      const res = await fetch(apiUrl('parts'), {
+      const res = await apiFetch('parts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          site: lockedSite || formData.site,
+          stock: formData.stock === '' ? 0 : Number(formData.stock),
+          price: formData.price === '' ? 0 : Number(formData.price),
+          purchase_price: formData.purchase_price === '' ? 0 : Number(formData.purchase_price),
+          min_stock: formData.min_stock === '' ? 5 : Number(formData.min_stock),
+        }),
       });
-
-      if (!res.ok) throw new Error('Erreur lors de l\'ajout de la pièce');
-
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de l\'ajout de la pièce');
       onSuccess();
       onClose();
-      setFormData({ name: '', category: 'Moteur', stock: 0, price: 0 });
+      setFormData({
+        name: '',
+        reference: '',
+        brand: '',
+        category: CATEGORIES[0],
+        stock: '',
+        price: '',
+        purchase_price: '',
+        currency: 'USD',
+        min_stock: '5',
+        site: lockedSite || 'showroom',
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inconnue');
     } finally {
@@ -45,80 +73,68 @@ export default function AddPartModal({ isOpen, onClose, onSuccess }: AddPartModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
-        <h2 className="text-2xl font-bold text-brand-heading mb-6">Ajouter une pièce</h2>
-
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
-            {error}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
+        <h2 className="mb-6 text-2xl font-bold text-brand-heading">{ui.addPart}</h2>
+        {error && <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">{error}</div>}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <label className="block text-sm font-semibold text-brand-muted">
+            Nom
+            <input className="modal-input mt-2" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-semibold text-brand-muted">
+              Référence
+              <input className="modal-input mt-2" value={formData.reference} onChange={(e) => setFormData({ ...formData, reference: e.target.value })} />
+            </label>
+            <label className="block text-sm font-semibold text-brand-muted">
+              Marque
+              <input className="modal-input mt-2" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} />
+            </label>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-semibold text-brand-muted mb-2">Nom de la pièce</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="modal-input"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-brand-muted mb-2">Catégorie</label>
-            <select
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="modal-input"
-            >
-              <option value="Moteur">Moteur</option>
-              <option value="Freinage">Freinage</option>
-              <option value="Suspension">Suspension</option>
-              <option value="Lubrifiants">Lubrifiants</option>
-              <option value="Électronique">Électronique</option>
-              <option value="Autre">Autre</option>
+          <label className="block text-sm font-semibold text-brand-muted">
+            Catégorie
+            <select className="modal-input mt-2" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })}>
+              {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
             </select>
+          </label>
+          {!lockedSite && (
+            <label className="block text-sm font-semibold text-brand-muted">
+              Site de l'entrée
+              <select className="modal-input mt-2" value={formData.site} onChange={(e) => setFormData({ ...formData, site: e.target.value })}>
+                {sites.map((site) => <option key={site.id} value={site.id}>{site.label}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-semibold text-brand-muted">
+              Quantité reçue
+              <input className="modal-input mt-2" type="number" min="0" value={formData.stock} onChange={(e) => setFormData({ ...formData, stock: e.target.value })} />
+            </label>
+            <label className="block text-sm font-semibold text-brand-muted">
+              Seuil minimum
+              <input className="modal-input mt-2" type="number" min="0" value={formData.min_stock} onChange={(e) => setFormData({ ...formData, min_stock: e.target.value })} />
+            </label>
+            <label className="block text-sm font-semibold text-brand-muted">
+              Prix d'achat
+              <input className="modal-input mt-2" type="number" min="0" value={formData.purchase_price} onChange={(e) => setFormData({ ...formData, purchase_price: e.target.value })} />
+            </label>
+            <label className="block text-sm font-semibold text-brand-muted">
+              Prix de vente
+              <input className="modal-input mt-2" type="number" min="0" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} />
+            </label>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold text-brand-muted mb-2">Stock initial</label>
-              <input
-                type="number"
-                value={formData.stock}
-                onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
-                className="modal-input"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-brand-muted mb-2">Prix de vente ($)</label>
-              <input
-                type="number"
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
-                className="modal-input"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isLoading}
-              className="modal-btn-cancel"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="flex-1 rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-500 transition disabled:opacity-50"
-            >
-              {isLoading ? 'Ajout...' : 'Créer'}
+          <label className="block text-sm font-semibold text-brand-muted">
+            Devise
+            <select className="modal-input mt-2" value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })}>
+              <option value="USD">USD</option>
+              <option value="CDF">CDF</option>
+            </select>
+          </label>
+          <div className="flex gap-3 pt-2">
+            <button type="button" className="modal-btn-cancel" onClick={onClose}>{ui.cancel}</button>
+            <button type="submit" disabled={isLoading} className="flex-1 rounded-full bg-[#F5C400] px-5 py-3 text-sm font-semibold text-[#0C4A8A]">
+              {isLoading ? 'Enregistrement...' : 'Enregistrer'}
             </button>
           </div>
         </form>

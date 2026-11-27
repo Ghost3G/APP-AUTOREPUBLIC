@@ -1,4 +1,5 @@
-import { apiUrl } from '@/src/lib/api';
+import { useUi } from '@/src/lib/i18n/ui';
+import { apiFetch } from '@/src/lib/api';
 import React, { useState } from 'react';
 
 type AddTransferModalProps = {
@@ -8,9 +9,10 @@ type AddTransferModalProps = {
 };
 
 export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTransferModalProps) {
+  const ui = useUi();
   const [formData, setFormData] = useState({
     vehicle: '',
-    origin: 'Garage',
+    origin: 'Garage Limete',
     destination: 'Showroom',
     status: 'En planification',
   });
@@ -31,7 +33,7 @@ export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTran
     setError(null);
 
     try {
-      const res = await fetch(apiUrl('transfers'), {
+      const res = await apiFetch('transfers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -41,7 +43,7 @@ export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTran
 
       onSuccess();
       onClose();
-      setFormData({ vehicle: '', origin: 'Garage', destination: 'Showroom', status: 'En planification' });
+      setFormData({ vehicle: '', origin: 'Garage Limete', destination: 'Showroom', status: 'En planification' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inconnue');
     } finally {
@@ -52,7 +54,7 @@ export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTran
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="w-full max-w-lg rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
-        <h2 className="text-2xl font-bold text-brand-heading mb-6">Nouveau Transfert</h2>
+        <h2 className="text-2xl font-bold text-brand-heading mb-6">{ui.newTransfer}</h2>
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
@@ -81,7 +83,8 @@ export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTran
                 onChange={(e) => setFormData({ ...formData, origin: e.target.value })}
                 className="modal-input"
               >
-                <option value="Garage">Garage</option>
+                <option value="Garage Limete">Garage Limete</option>
+                <option value="Garage Gombe">Garage Gombe</option>
                 <option value="Showroom">Showroom</option>
                 <option value="Port/Douane">Port / Douane</option>
               </select>
@@ -94,7 +97,8 @@ export default function AddTransferModal({ isOpen, onClose, onSuccess }: AddTran
                 className="modal-input"
               >
                 <option value="Showroom">Showroom</option>
-                <option value="Garage">Garage</option>
+                <option value="Garage Limete">Garage Limete</option>
+                <option value="Garage Gombe">Garage Gombe</option>
               </select>
             </div>
           </div>

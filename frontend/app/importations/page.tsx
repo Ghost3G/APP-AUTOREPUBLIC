@@ -1,5 +1,5 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import DashboardShell from '@/components/dashboard/Shell';
 import StatCard from '@/components/ui/StatCard';
@@ -24,7 +24,7 @@ export default function ImportsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadImports = () => {
-    fetch(apiUrl('imports'))
+    apiFetch('imports')
       .then(res => res.json())
       .then(data => {
         setImports(data);
@@ -53,7 +53,7 @@ export default function ImportsPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer cette importation ?')) return;
     try {
-      const res = await fetch(apiUrl(`imports/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`imports/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setImports(prev => prev.filter(imp => imp.id !== id));
     } catch (err) {

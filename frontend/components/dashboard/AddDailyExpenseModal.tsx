@@ -1,17 +1,23 @@
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 import React, { useEffect, useState } from 'react';
-import type { DailyExpenseSite } from '@/src/lib/api';
+import { useUi } from '@/src/lib/i18n/ui';
+import { siteLabel } from '@/src/lib/sites';
+import { useSiteCatalog } from '@/src/lib/siteCatalog';
+import { useLocale } from '@/src/lib/localeContext';
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  defaultSite?: DailyExpenseSite;
+  defaultSite?: string;
 };
 
 export default function AddDailyExpenseModal({ isOpen, onClose, onSuccess, defaultSite = 'showroom' }: Props) {
+  const { locale } = useLocale();
+  const ui = useUi();
+  const { sites } = useSiteCatalog();
   const [formData, setFormData] = useState({
-    site: defaultSite as DailyExpenseSite,
+    site: defaultSite,
     category: 'Carburant',
     amount: 0,
     description: '',
@@ -39,7 +45,7 @@ export default function AddDailyExpenseModal({ isOpen, onClose, onSuccess, defau
     setError(null);
 
     try {
-      const res = await fetch(apiUrl('daily-expenses'), {
+      const res = await apiFetch('daily-expenses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -69,7 +75,7 @@ export default function AddDailyExpenseModal({ isOpen, onClose, onSuccess, defau
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-[2rem] border border-brand-border bg-brand-surface p-8 shadow-2xl">
-        <h2 className="mb-6 text-2xl font-bold text-brand-heading">Nouvelle dépense journalière</h2>
+        <h2 className="mb-6 text-2xl font-bold text-brand-heading">{ui.newExpense}</h2>
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
@@ -80,24 +86,25 @@ export default function AddDailyExpenseModal({ isOpen, onClose, onSuccess, defau
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="mb-2 block text-sm font-semibold text-brand-muted">Extension</label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['showroom', 'garage'] as DailyExpenseSite[]).map((site) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {sites.map((site) => (
                 <button
-                  key={site}
+                  key={site.id}
                   type="button"
-                  onClick={() => setFormData({ ...formData, site })}
+                  onClick={() => setFormData({ ...formData, site: site.id })}
                   className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                    formData.site === site
+                    formData.site === site.id
                       ? 'border-brand-red bg-red-50 text-brand-red dark:bg-red-500/10'
                       : 'border-brand-border text-brand-muted hover:bg-[var(--hover-subtle)]'
                   }`}
                 >
-                  {site === 'showroom' ? 'Showroom' : 'Garage'}
+                  {site.label}
                 </button>
               ))}
             </div>
             <p className="mt-2 text-xs text-brand-muted">
-              Cette dépense sera déduite du total des entrées {formData.site === 'showroom' ? 'Showroom (ventes)' : 'Garage (factures)'}.
+              Cette dépense sera déduite du total des entrées{' '}
+              {formData.site === 'showroom' ? 'Showroom (ventes)' : `${siteLabel(formData.site, locale, true)} (factures / OT)`}.
             </p>
           </div>
 

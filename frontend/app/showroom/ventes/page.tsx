@@ -1,5 +1,5 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
@@ -25,7 +25,7 @@ export default function VentesPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadSales = () => {
-    fetch(apiUrl('sales'))
+    apiFetch('sales')
       .then(res => res.json())
       .then(data => {
         setSales(data);
@@ -58,7 +58,7 @@ export default function VentesPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer cette vente ?')) return;
     try {
-      const res = await fetch(apiUrl(`sales/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`sales/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setSales(prev => prev.filter(s => s.id !== id));
     } catch (err) {

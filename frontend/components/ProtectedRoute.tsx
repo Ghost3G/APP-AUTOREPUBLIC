@@ -1,5 +1,6 @@
 'use client';
 
+import { useUi } from '@/src/lib/i18n/ui';
 import { useAuth } from '@/src/lib/authContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -18,6 +19,7 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading } = useAuth();
+  const ui = useUi();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -36,7 +38,7 @@ export function ProtectedRoute({
       <div className="flex h-screen items-center justify-center bg-brand-canvas">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-brand-border border-t-brand-red"></div>
-          <p className="text-brand-muted">Chargement...</p>
+          <p className="text-brand-muted">{ui.loading}</p>
         </div>
       </div>
     );

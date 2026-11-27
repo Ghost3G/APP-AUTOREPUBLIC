@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const data = await response.json();
     const user = data.user ?? data.data;
 
-    return NextResponse.json({ user });
+    return NextResponse.json({ user, token });
   } catch (error) {
     console.error('Auth me error:', error);
     return NextResponse.json({ message: 'Erreur serveur' }, { status: 500 });

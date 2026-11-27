@@ -24,6 +24,17 @@ export interface Vehicle {
   purchasePrice: number;
   salePrice: number;
   coverImage?: string;
+  currency?: 'USD' | 'CDF' | string;
+  origin?: string;
+  vehicle_type?: string;
+  condition_state?: string;
+  color?: string;
+  fuel?: string;
+  supplier?: string;
+  entry_date?: string;
+  keys_count?: number;
+  observations?: string;
+  site?: string;
 }
 
 export interface RepairTicket {

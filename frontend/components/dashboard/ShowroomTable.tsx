@@ -6,7 +6,7 @@ import { Eye, Edit2, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { Vehicle } from '@/types';
 import { apiFetch, fetchShowroomVehicles } from '@/src/lib/api';
-import { matchesVehicleFilters, type VehicleFilters } from '@/src/lib/vehicleFilters';
+import { isShowroomVehicle, matchesVehicleFilters, type VehicleFilters } from '@/src/lib/vehicleFilters';
 import { socket, useAuth } from '@/src/lib/authContext';
 import { useToast } from '@/components/ui/Toast';
 
@@ -54,11 +54,17 @@ export default function ShowroomTable({
     const cleanup = loadVehicles();
 
     const handleVehicleAdded = (newVehicle: Vehicle) => {
+      if (!isShowroomVehicle(newVehicle)) return;
       setVehicles((prev) => [newVehicle, ...prev]);
     };
 
     const handleVehicleUpdated = (updated: Vehicle) => {
-      setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
+      setVehicles((prev) => {
+        if (!isShowroomVehicle(updated)) return prev.filter((v) => v.id !== updated.id);
+        return prev.some((v) => v.id === updated.id)
+          ? prev.map((v) => (v.id === updated.id ? updated : v))
+          : [updated, ...prev];
+      });
     };
 
     socket.on('vehicle:added', handleVehicleAdded);

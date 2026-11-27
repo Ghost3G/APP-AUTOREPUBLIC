@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useUi } from '@/src/lib/i18n/ui';
 import { useAuth } from '@/src/lib/authContext';
 import { useTheme } from '@/src/lib/themeContext';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 
 export default function LoginPage() {
+  const ui = useUi();
   const { login, error: authError, isLoading } = useAuth();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
@@ -19,7 +21,7 @@ export default function LoginPage() {
     setError('');
 
     if (!email || !password) {
-      setError('Email et mot de passe requis');
+      setError(ui.credentialsRequired);
       return;
     }
 
@@ -27,17 +29,17 @@ export default function LoginPage() {
       await login(email, password);
       window.location.assign('/dashboard');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erreur de connexion. Vérifiez vos identifiants.';
+      const message = err instanceof Error ? err.message : ui.loginFailed;
       setError(message);
     }
   };
 
   return (
     <main
-      className={`relative flex min-h-screen items-center justify-center px-6 py-12 transition-colors ${
+      className={`relative flex min-h-screen items-center justify-center px-4 py-8 transition-colors sm:px-6 sm:py-12 ${
         isDark
           ? 'bg-gradient-to-br from-slate-950 via-slate-950 to-slate-900'
-          : 'bg-gradient-to-br from-brand-canvas via-brand-surface to-red-50/30 dark:to-red-950/20'
+          : 'bg-gradient-to-br from-sky-50 via-brand-surface to-amber-100/80'
       }`}
     >
       <div className="absolute right-6 top-6">
@@ -45,31 +47,26 @@ export default function LoginPage() {
       </div>
 
       <div
-        className={`w-full max-w-md rounded-[2rem] border p-10 shadow-2xl backdrop-blur-sm transition-colors ${
+        className={`w-full max-w-md rounded-[1.5rem] border p-6 shadow-2xl backdrop-blur-sm transition-colors sm:rounded-[2rem] sm:p-10 ${
           isDark
             ? 'border-white/10 bg-gradient-to-b from-slate-900/90 to-slate-950/90'
             : 'border-brand-border bg-brand-surface shadow-card-md'
         }`}
       >
         <div className="mb-8 space-y-4 text-center">
-          <div className="mb-4 flex justify-center">
-            <div className={`rounded-xl p-3 shadow-lg ${isDark ? 'bg-white' : 'bg-brand-canvas'}`}>
-              <img src="/logo.png" alt="Auto Republic Logo" className="h-20 w-auto object-contain" />
-            </div>
+          <div className="mb-2 flex justify-center">
+            <img src="/logo.png" alt="AUTO RECHANGE" className="h-16 w-auto max-w-full object-contain" />
           </div>
-          <p className={`text-sm uppercase tracking-[0.3em] ${isDark ? 'text-white/60' : 'text-brand-muted'}`}>
-            AUTO REPUBLIC MANAGER
-          </p>
-          <h1 className={`text-4xl font-bold ${isDark ? 'text-white' : 'text-brand-heading'}`}>Connexion</h1>
+          <h1 className={`text-3xl font-bold sm:text-4xl ${isDark ? 'text-white' : 'text-brand-heading'}`}>{ui.signIn}</h1>
           <p className={`text-sm ${isDark ? 'text-white/70' : 'text-brand-muted'}`}>
-            Accédez à votre dashboard showroom et garage
+            {ui.tagline}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className={`mb-2 block text-sm font-medium ${isDark ? 'text-white/80' : 'text-brand-heading'}`}>
-              Email ou identifiant
+              {ui.emailOrId}
             </label>
             <input
               type="email"
@@ -77,18 +74,18 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={isLoading}
               className={`input-field rounded-xl px-4 py-3 disabled:opacity-50 ${
-                isDark ? 'border-white/10 bg-slate-900/50 text-white placeholder-slate-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/30' : ''
+                isDark ? 'border-white/10 bg-slate-900/50 text-white placeholder-slate-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40' : ''
               }`}
               placeholder="admin@autorepublic.com"
             />
             <p className={`mt-1.5 text-xs ${isDark ? 'text-white/40' : 'text-brand-muted'}`}>
-              Démo : admin@autorepublic.com / password123
+              {ui.demoAccount}
             </p>
           </div>
 
           <div>
             <label className={`mb-2 block text-sm font-medium ${isDark ? 'text-white/80' : 'text-brand-heading'}`}>
-              Mot de passe
+              {ui.password}
             </label>
             <input
               type="password"
@@ -96,7 +93,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={isLoading}
               className={`input-field rounded-xl px-4 py-3 disabled:opacity-50 ${
-                isDark ? 'border-white/10 bg-slate-900/50 text-white placeholder-slate-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/30' : ''
+                isDark ? 'border-white/10 bg-slate-900/50 text-white placeholder-slate-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40' : ''
               }`}
               placeholder="••••••••"
             />
@@ -111,15 +108,18 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-xl bg-gradient-to-r from-red-600 to-red-700 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition hover:from-red-500 hover:to-red-600 active:from-red-700 active:to-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-[#F5C400] px-4 py-3 text-sm font-semibold text-[#0C4A8A] shadow-lg transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? 'Connexion en cours...' : 'Se connecter'}
+            {isLoading ? ui.signingIn : ui.signInAction}
           </button>
         </form>
 
         <div className={`mt-8 border-t pt-6 ${isDark ? 'border-white/10' : 'border-brand-border'}`}>
           <p className={`text-center text-sm ${isDark ? 'text-white/60' : 'text-brand-muted'}`}>
-            Besoin d&apos;aide ? <span className="text-brand-red">Contactez l&apos;administrateur</span>
+            {ui.needHelp}{' '} <a className={`font-semibold ${isDark ? 'text-[#F5C400]' : 'text-[#0C4A8A]'}`} href="mailto:kinshasa@auto-rechange.com">kinshasa@auto-rechange.com</a>
+          </p>
+          <p className={`mt-3 text-center text-xs ${isDark ? 'text-white/50' : 'text-brand-muted'}`}>
+            Champion · Dunlop · Bridgestone · Aufine · Maxxis · Toyo Tires · Nexen · Goalstar
           </p>
         </div>
       </div>

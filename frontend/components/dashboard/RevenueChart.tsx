@@ -13,7 +13,9 @@ import {
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import { apiFetch } from '@/src/lib/api';
+import { VIEW_SITE_EVENT } from '@/src/lib/sites';
 import { revenueChartData as fallbackChart } from '@/src/lib/constants';
+import { useUi } from '@/src/lib/i18n/ui';
 import { useTheme } from '@/src/lib/themeContext';
 
 type ChartPoint = {
@@ -81,6 +83,7 @@ function CustomTooltip({
 
 export default function RevenueChart() {
   const { resolvedTheme } = useTheme();
+  const ui = useUi();
   const isDark = resolvedTheme === 'dark';
   const chartColors = {
     grid: isDark ? '#2a3040' : '#F3F4F6',
@@ -99,6 +102,7 @@ export default function RevenueChart() {
   const [source, setSource] = useState<'live' | 'demo'>('demo');
 
   useEffect(() => {
+    const load = () => {
     apiFetch('dashboard/revenue-chart')
       .then((res) => res.json())
       .then((json) => {
@@ -132,6 +136,10 @@ export default function RevenueChart() {
         setSource('demo');
       })
       .finally(() => setLoading(false));
+    };
+    load();
+    window.addEventListener(VIEW_SITE_EVENT, load);
+    return () => window.removeEventListener(VIEW_SITE_EVENT, load);
   }, []);
 
   const visibleData = useMemo(
@@ -159,7 +167,7 @@ export default function RevenueChart() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-brand-heading">Revenus (12 derniers mois)</h2>
+              <h2 className="text-lg font-bold text-brand-heading">{ui.chartTitle}</h2>
               {growth !== null && (
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -175,7 +183,7 @@ export default function RevenueChart() {
               )}
             </div>
             <p className="mt-1 text-sm text-brand-muted">
-              Comparaison Showroom vs Garage — {source === 'live' ? 'données en direct' : 'données de démonstration'}
+              {ui.chartCompare} — {source === 'live' ? ui.liveData : ui.demoData}
             </p>
           </div>
           <select
@@ -183,8 +191,8 @@ export default function RevenueChart() {
             onChange={(e) => setPeriod(e.target.value as '12' | '6')}
             className="rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-sm font-medium text-brand-heading outline-none focus:border-brand-red"
           >
-            <option value="12">12 mois</option>
-            <option value="6">6 mois</option>
+            <option value="12">{ui.months12}</option>
+            <option value="6">{ui.months6}</option>
           </select>
         </div>
       </div>

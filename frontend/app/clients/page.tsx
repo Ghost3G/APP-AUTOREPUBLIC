@@ -1,11 +1,13 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import DashboardShell from '@/components/dashboard/Shell';
 import SectionHeader from '@/components/ui/SectionHeader';
 import StatCard from '@/components/ui/StatCard';
 import AddClientModal from '@/components/dashboard/AddClientModal';
+import Attachments from '@/components/ui/Attachments';
+import { useUi } from '@/src/lib/i18n/ui';
 import { socket, useAuth } from '@/src/lib/authContext';
 import { Trash2 } from 'lucide-react';
 
@@ -20,12 +22,14 @@ interface Client {
 
 export default function ClientsPage() {
   const { hasRole } = useAuth();
+  const ui = useUi();
   const [clients, setClients] = useState<Client[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [dossier, setDossier] = useState<{ client: Client; repairs: { id: number; reference: string; vehicle: string; status: string }[]; invoices: { id: number; reference: string; amount: number; status: string }[] } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadClients = () => {
-    fetch(apiUrl('clients'))
+    apiFetch('clients')
       .then(res => res.json())
       .then(data => {
         setClients(data);
@@ -54,7 +58,7 @@ export default function ClientsPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Voulez-vous vraiment supprimer ce client ?')) return;
     try {
-      const res = await fetch(apiUrl(`clients/${id}`), { method: 'DELETE' });
+      const res = await apiFetch(`clients/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec de la suppression sur le serveur');
       setClients(prev => prev.filter(c => c.id !== id));
     } catch (err) {
@@ -124,6 +128,12 @@ export default function ClientsPage() {
                     </td>
                     <td className="px-5 py-4 text-brand-muted">{client.lastActivity}</td>
                     <td className="px-5 py-4 text-right">
+                      <button
+                        onClick={() => apiFetch(`clients/${client.id}/dossier`).then((res) => res.json()).then(setDossier).catch(() => alert('Dossier indisponible'))}
+                        className="mr-2 rounded-full border border-brand-border px-3 py-1 text-xs font-semibold text-brand-heading"
+                      >
+                        Fiche
+                      </button>
                       {hasRole(['ADMIN', 'SUPER_ADMIN']) && (
                         <button
                           onClick={() => handleDelete(client.id)}
@@ -141,6 +151,31 @@ export default function ClientsPage() {
           </table>
         </div>
       </div>
+
+      {dossier && (
+        <div className="card-white space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-brand-heading">Fiche — {dossier.client.name}</h2>
+            <button onClick={() => setDossier(null)} className="text-sm text-brand-muted">Fermer</button>
+          </div>
+          <p className="text-sm text-brand-muted">{dossier.client.phone || 'Sans téléphone'} · {dossier.client.email || 'Sans email'}</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-muted">Passages atelier</p>
+              {dossier.repairs.length === 0 ? <p className="text-sm text-brand-muted">{ui.noVisit}</p> : dossier.repairs.map((row) => (
+                <p key={row.id} className="text-sm text-brand-heading">{row.reference} · {row.vehicle} · {row.status}</p>
+              ))}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-muted">Factures</p>
+              {dossier.invoices.length === 0 ? <p className="text-sm text-brand-muted">{ui.noInvoiceForClient}</p> : dossier.invoices.map((row) => (
+                <p key={row.id} className="text-sm text-brand-heading">{row.reference} · {row.amount} · {row.status}</p>
+              ))}
+            </div>
+          </div>
+          <Attachments entity="client" entityId={dossier.client.id} />
+        </div>
+      )}
 
       <AddClientModal
         isOpen={isModalOpen}

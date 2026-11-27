@@ -1,10 +1,12 @@
 'use client';
-import { apiUrl } from '@/src/lib/api';
+import { apiFetch } from '@/src/lib/api';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, socket } from '@/src/lib/authContext';
 import { hasPermission } from '@/src/lib/auth';
+import { useRoleLabel, useUi } from '@/src/lib/i18n/ui';
+import { useSiteCatalog } from '@/src/lib/siteCatalog';
 import DashboardShell from '@/components/dashboard/Shell';
 import { Trash2, Edit2, Plus } from 'lucide-react';
 
@@ -15,12 +17,16 @@ interface UserItem {
   role: string;
   status: 'active' | 'inactive';
   site?: string;
+  site_affectation?: string;
   createdAt?: string;
 }
 
 export default function UsersPage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
+  const { sites } = useSiteCatalog();
+  const ui = useUi();
+  const roleLabel = useRoleLabel();
   const [users, setUsers] = useState<UserItem[]>([]);
   const [activeUsers, setActiveUsers] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,7 +37,7 @@ export default function UsersPage() {
     email: '',
     password: '',
     role: 'TECHNICIEN',
-    site: 'Garage',
+    site: 'garage_limete',
     status: 'active',
   });
 
@@ -49,12 +55,12 @@ export default function UsersPage() {
     socket.on('agent:status_update', handleStatusUpdate);
 
     // Initial fetch of active users
-    fetch(apiUrl('users/active'))
+    apiFetch('users/active')
       .then(res => res.json())
       .then(emails => setActiveUsers(emails))
       .catch(console.error);
 
-    if (!hasPermission(user.role, 'create_user')) {
+    if (!hasPermission(user.role, 'create_user') && user.role !== 'ADMIN_SITE') {
       router.push('/dashboard');
       return;
     }
@@ -69,11 +75,7 @@ export default function UsersPage() {
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(apiUrl('users'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-        },
-      });
+      const response = await apiFetch('users');
 
       if (response.ok) {
         const data = await response.json();
@@ -91,15 +93,10 @@ export default function UsersPage() {
 
     try {
       const method = editingUser ? 'PUT' : 'POST';
-      const endpoint = editingUser ? apiUrl(`users/${editingUser.id}`) : apiUrl('users');
-
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(editingUser ? `users/${editingUser.id}` : 'users', {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-        },
-        body: JSON.stringify(formData),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, site_affectation: formData.site }),
       });
 
       if (response.ok) {
@@ -117,12 +114,7 @@ export default function UsersPage() {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) return;
 
     try {
-      const response = await fetch(apiUrl(`users/${userId}`), {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-        },
-      });
+      const response = await apiFetch(`users/${userId}`, { method: 'DELETE' });
 
       if (response.ok) {
         fetchUsers();
@@ -139,7 +131,7 @@ export default function UsersPage() {
       email: userItem.email,
       password: '',
       role: userItem.role,
-      site: userItem.site || 'Garage',
+      site: userItem.site_affectation || userItem.site || 'garage_limete',
       status: userItem.status,
     });
     setShowModal(true);
@@ -151,7 +143,7 @@ export default function UsersPage() {
       email: '',
       password: '',
       role: 'TECHNICIEN',
-      site: 'Garage',
+      site: 'garage_limete',
       status: 'active',
     });
     setEditingUser(null);
@@ -166,7 +158,7 @@ export default function UsersPage() {
     return (
       <DashboardShell active="users">
         <div className="flex items-center justify-center h-96">
-          <p className="text-brand-muted">Chargement...</p>
+          <p className="text-brand-muted">{ui.loading}</p>
         </div>
       </DashboardShell>
     );
@@ -190,12 +182,12 @@ export default function UsersPage() {
           <table className="w-full">
             <thead>
               <tr className="table-head border-b border-brand-border">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Utilisateur</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Email</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Rôle</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Site</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">Statut</th>
-                <th className="px-6 py-4 text-right text-sm font-semibold text-brand-heading">Actions</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">{ui.user}</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">{ui.email}</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">{ui.role}</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">{ui.site}</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-brand-heading">{ui.status}</th>
+                <th className="px-6 py-4 text-right text-sm font-semibold text-brand-heading">{ui.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-border">
@@ -217,10 +209,10 @@ export default function UsersPage() {
                   <td className="px-6 py-4 text-sm text-brand-muted">{userItem.email}</td>
                   <td className="px-6 py-4">
                     <span className="inline-block rounded-full bg-[var(--table-head)] px-3 py-1 text-xs font-medium text-brand-muted">
-                      {userItem.role}
+                      {roleLabel(userItem.role)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-brand-muted">{userItem.site_affectation || userItem.site || '-'}</td>
+                  <td className="px-6 py-4 text-sm text-brand-muted">{sites.find((site) => site.id === (userItem.site_affectation || userItem.site))?.label || userItem.site_affectation || userItem.site || '-'}</td>
                   <td className="px-6 py-4">
                     <span
                       className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
@@ -309,12 +301,12 @@ export default function UsersPage() {
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   className="modal-input"
                 >
-                  <option value="SUPER_ADMIN">Super Administrateur</option>
-                  <option value="ADMIN">Administrateur</option>
+                  <option value="ADMIN">Administrateur de l'application</option>
+                  <option value="ADMIN_SITE">Administrateur du site</option>
                   <option value="RESPONSABLE_GARAGE">Responsable Garage</option>
                   <option value="RESPONSABLE_SHOWROOM">Responsable Showroom</option>
                   <option value="RECEPTIONNISTE">Réceptionniste</option>
-                  <option value="TECHNICIEN">Technicien</option>
+                  <option value="TECHNICIEN">Employé</option>
                   <option value="COMPTABLE">Comptable</option>
                 </select>
               </div>
@@ -326,9 +318,8 @@ export default function UsersPage() {
                   onChange={(e) => setFormData({ ...formData, site: e.target.value })}
                   className="modal-input"
                 >
-                  <option value="Garage">Garage</option>
-                  <option value="Showroom">Showroom</option>
-                  <option value="Tous">Tous</option>
+                  {sites.map((site) => <option key={site.id} value={site.id}>{site.label}</option>)}
+                  {formData.role === 'ADMIN' && <option value="Tous">Tous les sites</option>}
                 </select>
               </div>
 
