@@ -59,32 +59,44 @@ function isBillableInvoice(docType) {
 }
 
 const PORT = process.env.PORT || 3333;
+const HOST = process.env.HOST || '0.0.0.0';
+const dataDir = process.env.DATA_DIR || path.join(__dirname, 'tmp');
+const frontendOrigins = (process.env.FRONTEND_ORIGIN || '*')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
+const corsOrigin = frontendOrigins.includes('*') ? '*' : frontendOrigins;
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: '*',
+    origin: corsOrigin,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   },
 });
 
-app.use(cors());
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '15mb' }));
 
-const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
+
+const uploadsDir = process.env.UPLOADS_DIR || path.join(dataDir, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 app.use('/uploads', express.static(uploadsDir));
 
-// Ensure tmp directory exists
-const tmpDir = path.join(__dirname, 'tmp');
-if (!fs.existsSync(tmpDir)) {
-  fs.mkdirSync(tmpDir);
+const dbPath = path.join(dataDir, 'auto_republic.sqlite3');
+const seedPath = path.join(__dirname, 'seed', 'auto_republic.sqlite3');
+if (!fs.existsSync(dbPath) && fs.existsSync(seedPath)) {
+  fs.copyFileSync(seedPath, dbPath);
+  console.log('Base de démonstration copiée vers', dbPath);
 }
 
-const db = new sqlite3.Database(path.join(tmpDir, 'auto_republic.sqlite3'));
+const db = new sqlite3.Database(dbPath);
 
 // Initialize DB schema
 db.serialize(() => {
@@ -1933,7 +1945,7 @@ ensureSites()
   .finally(() => {
     registerGarageOps(app, { dbRun, dbGet, dbAll, io });
     registerStock(app, { dbRun, dbGet, dbAll, io });
-    server.listen(PORT, () => {
-      console.log(`Express API & WebSockets listening on http://localhost:${PORT}`);
+    server.listen(PORT, HOST, () => {
+      console.log(`Express API & WebSockets listening on http://${HOST}:${PORT}`);
     });
   });

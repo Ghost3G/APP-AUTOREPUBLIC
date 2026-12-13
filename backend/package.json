@@ -2,6 +2,9 @@
   "name": "auto-republic-manager-backend",
   "private": true,
   "version": "0.1.0",
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "dev": "node server.js",
     "build": "echo \"No build step for lightweight server\"",

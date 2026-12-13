@@ -1,0 +1,51 @@
+# Blueprint Render — deux services payants + disque SQLite
+# Dashboard Render : New + Blueprint → dépôt Ghost3G/APP-AUTOREPUBLIC
+previewsEnabled: false
+
+services:
+  - type: web
+    name: autorepublic-api
+    runtime: node
+    plan: starter
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm install --legacy-peer-deps
+    startCommand: node server.js
+    healthCheckPath: /health
+    disk:
+      name: autorepublic-data
+      mountPath: /data
+      sizeGB: 2
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '20'
+      - key: DATA_DIR
+        value: /data
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        fromService:
+          name: autorepublic-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: autorepublic-web
+    runtime: node
+    plan: starter
+    region: frankfurt
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npx next start -H 0.0.0.0
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '20'
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          name: autorepublic-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
