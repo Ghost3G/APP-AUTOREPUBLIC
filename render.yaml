@@ -4,7 +4,7 @@ previewsEnabled: false
 
 services:
   - type: web
-    name: autorepublic-api
+    name: autorechange-api
     runtime: node
     plan: starter
     region: frankfurt
@@ -13,7 +13,7 @@ services:
     startCommand: node server.js
     healthCheckPath: /health
     disk:
-      name: autorepublic-data
+      name: autorechange-data
       mountPath: /data
       sizeGB: 2
     envVars:
@@ -27,12 +27,12 @@ services:
         generateValue: true
       - key: FRONTEND_ORIGIN
         fromService:
-          name: autorepublic-web
+          name: autorechange-web
           type: web
           envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
-    name: autorepublic-web
+    name: autorechange-web
     runtime: node
     plan: starter
     region: frankfurt
@@ -46,6 +46,6 @@ services:
         value: '20'
       - key: NEXT_PUBLIC_API_URL
         fromService:
-          name: autorepublic-api
+          name: autorechange-api
           type: web
           envVarKey: RENDER_EXTERNAL_URL

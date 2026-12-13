@@ -159,6 +159,7 @@ export default function DashboardShell({
   );
   const [siteMode, setSiteMode] = useState<string>(preferences.defaultSite);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [sitesOpen, setSitesOpen] = useState(false);
   const [notifications, setNotifications] = useState(initialNotifications);
 
   useEffect(() => {
@@ -333,27 +334,37 @@ export default function DashboardShell({
           })}
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-4">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-gray-500">{t.nav.sites}</p>
-          <div className="space-y-2">
-            {sites.map((site) => {
-              const active = siteMode === site.id;
-              const locked = ownSite != null && ownSite !== site.id;
-              return (
-                <button
-                  key={site.id}
-                  type="button"
-                  disabled={locked}
-                  onClick={() => openSite(site.id)}
-                  className={`w-full rounded-lg px-3 py-2 text-left ${active ? 'bg-[#F5C400] text-[#0C4A8A]' : 'bg-white/5 hover:bg-white/10'} ${locked ? 'cursor-default opacity-60' : ''}`}
-                >
-                  <p className="text-sm font-semibold">{site.label}</p>
-                  <p className={`text-[11px] ${active ? 'text-[#0C4A8A]/80' : 'text-gray-400'}`}>{site.address}</p>
-                  <p className={`text-[11px] ${active ? 'text-[#0C4A8A]' : 'text-[#F5C400]'}`}>{site.phone}</p>
-                </button>
-              );
-            })}
-          </div>
+        <div className="border-t border-white/10 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setSitesOpen((open) => !open)}
+            className="flex w-full items-center gap-2 rounded-lg px-1 py-2 text-left"
+            aria-expanded={sitesOpen}
+          >
+            <span className="flex-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500">{t.nav.sites}</span>
+            {sitesOpen ? <ChevronDown size={16} className="text-gray-400 rtl:flip" /> : <ChevronRight size={16} className="text-gray-400 rtl:flip" />}
+          </button>
+          {sitesOpen && (
+            <div className="mt-2 space-y-2">
+              {sites.map((site) => {
+                const active = siteMode === site.id;
+                const locked = ownSite != null && ownSite !== site.id;
+                return (
+                  <button
+                    key={site.id}
+                    type="button"
+                    disabled={locked}
+                    onClick={() => openSite(site.id)}
+                    className={`w-full rounded-lg px-3 py-2 text-left ${active ? 'bg-[#F5C400] text-[#0C4A8A]' : 'bg-white/5 hover:bg-white/10'} ${locked ? 'cursor-default opacity-60' : ''}`}
+                  >
+                    <p className="text-sm font-semibold">{site.label}</p>
+                    <p className={`text-[11px] ${active ? 'text-[#0C4A8A]/80' : 'text-gray-400'}`}>{site.address}</p>
+                    <p className={`text-[11px] ${active ? 'text-[#0C4A8A]' : 'text-[#F5C400]'}`}>{site.phone}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-white/10 p-4">

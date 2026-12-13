@@ -76,7 +76,7 @@ export default function LoginPage() {
               className={`input-field rounded-xl px-4 py-3 disabled:opacity-50 ${
                 isDark ? 'border-white/10 bg-slate-900/50 text-white placeholder-slate-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40' : ''
               }`}
-              placeholder="admin@autorepublic.com"
+              placeholder="admin@autorechange.com"
             />
             <p className={`mt-1.5 text-xs ${isDark ? 'text-white/40' : 'text-brand-muted'}`}>
               {ui.demoAccount}

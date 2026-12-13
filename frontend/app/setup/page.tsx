@@ -45,7 +45,7 @@ export default function SetupPage() {
             <p className="font-semibold text-white">Cela va créer :</p>
             <ul className="space-y-2 ml-4 list-disc">
               <li>Tables utilisateurs et rôles</li>
-              <li>Utilisateur admin par défaut : <code className="bg-slate-800 px-2 py-1 rounded text-xs">admin@autorepublic.com</code></li>
+              <li>Utilisateur admin par défaut : <code className="bg-slate-800 px-2 py-1 rounded text-xs">admin@autorechange.com</code></li>
               <li>Mot de passe : <code className="bg-slate-800 px-2 py-1 rounded text-xs">password123</code></li>
             </ul>
           </div>

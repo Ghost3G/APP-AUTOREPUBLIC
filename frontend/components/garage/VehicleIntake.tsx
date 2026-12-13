@@ -1,5 +1,7 @@
 'use client';
 
+import BrandField from '@/components/ui/BrandField';
+import BrandLogo from '@/components/ui/BrandLogo';
 import { useUi } from '@/src/lib/i18n/ui';
 import { openA4Window } from '@/src/lib/a4Document';
 import { apiFetch } from '@/src/lib/api';
@@ -80,7 +82,6 @@ const ITEMS: [string, string][] = [
   ['manuel', "Manuel / carnet d'entretien"],
 ];
 
-const BRANDS = ['Toyota', 'Hyundai', 'Kia', 'Nissan', 'Mitsubishi', 'Mercedes-Benz', 'BMW', 'Audi', 'Volkswagen', 'Peugeot', 'Renault', 'Ford', 'Honda', 'Suzuki', 'Land Rover', 'Lexus', 'Jetour', 'BYD', 'Baw 212', 'Autre'];
 
 type DamageId = (typeof DAMAGE)[number]['id'];
 type ViewId = (typeof VIEWS)[number]['id'];
@@ -523,8 +524,7 @@ export default function VehicleIntake() {
               </select>
             </label>
             <label className="text-xs font-semibold text-brand-muted">Marque *
-              <input required list="brands" className={`${field} mt-1`} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
-              <datalist id="brands">{BRANDS.map((brand) => <option key={brand} value={brand} />)}</datalist>
+              <BrandField required className={`${field} mt-1`} value={form.brand} onChange={(brand) => setForm({ ...form, brand })} />
             </label>
             <label className="text-xs font-semibold text-brand-muted">Modèle *
               <input required className={`${field} mt-1`} value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
@@ -709,7 +709,12 @@ export default function VehicleIntake() {
                 {visible.map((row) => (
                   <tr key={row.id} className={`border-b border-brand-border ${flashId === row.id ? 'bg-emerald-500/10' : ''}`}>
                     <td className="px-4 py-3">{row.entry_date}</td>
-                    <td className="px-4 py-3 font-medium">{row.brand} {row.model} {row.year ?? ''}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        <BrandLogo name={row.brand} size={16} />
+                        {row.brand} {row.model} {row.year ?? ''}
+                      </span>
+                    </td>
                     <td className="px-4 py-3">{row.origin}</td>
                     <td className="px-4 py-3">{row.vin || '—'}</td>
                     <td className="px-4 py-3">{row.mileage ?? '—'}</td>

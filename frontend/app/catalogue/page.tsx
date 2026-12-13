@@ -1,5 +1,6 @@
 'use client';
 
+import BrandLogo from '@/components/ui/BrandLogo';
 import { apiFetch } from '@/src/lib/api';
 import DashboardShell from '@/components/dashboard/Shell';
 import { useEffect, useMemo, useState } from 'react';
@@ -41,7 +42,10 @@ export default function CataloguePage() {
           <article key={`${model.brand}-${model.name}`} className="card-white overflow-hidden">
             {model.image ? <img src={model.image} alt={`${model.brand} ${model.name}`} className="h-44 w-full object-cover" /> : null}
             <div className="p-4">
-              <p className="text-xs uppercase tracking-wide text-brand-muted">{model.brand} · {model.type}</p>
+              <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-brand-muted">
+                <BrandLogo name={model.brand} size={16} />
+                {model.brand} · {model.type}
+              </p>
               <h2 className="text-lg font-semibold text-brand-heading">{model.name}</h2>
             </div>
           </article>

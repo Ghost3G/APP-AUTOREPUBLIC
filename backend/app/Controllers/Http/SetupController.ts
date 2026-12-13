@@ -54,7 +54,7 @@ export default class SetupController {
       // Créer l'utilisateur admin par défaut
       const adminUser = new User();
       adminUser.name = 'Administrateur';
-      adminUser.email = 'admin@autorepublic.com';
+      adminUser.email = 'admin@autorechange.com';
       adminUser.password = await Hash.make('admin123');
       adminUser.role = 'SUPER_ADMIN';
       adminUser.site_affectation = 'Tous';

@@ -21,7 +21,7 @@ Base SQLite : `tmp/auto_republic.sqlite3`
 
 Compte seed :
 
-- Email : `admin@autorepublic.com`
+- Email : `admin@autorechange.com`
 - Mot de passe : `password123`
 
 Variables d'environnement :

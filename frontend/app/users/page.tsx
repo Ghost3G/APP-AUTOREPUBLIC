@@ -275,7 +275,7 @@ export default function UsersPage() {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="modal-input"
-                  placeholder="john@autorepublic.com"
+                  placeholder="john@autorechange.com"
                   required
                 />
               </div>

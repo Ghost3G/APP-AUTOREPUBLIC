@@ -1,3 +1,4 @@
+import BrandField from '@/components/ui/BrandField';
 import { apiUrl } from '@/src/lib/api';
 import React, { useEffect, useState } from 'react';
 import type { Vehicle } from '@/types';
@@ -115,12 +116,11 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess, vehicle = 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-2 block text-sm font-semibold text-brand-muted">Marque</label>
-              <input
-                type="text"
-                value={formData.brand}
-                onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                className="input-field rounded-full px-5 py-3"
+              <BrandField
                 required
+                value={formData.brand}
+                onChange={(brand) => setFormData({ ...formData, brand })}
+                className="input-field rounded-full px-5 py-3"
               />
             </div>
             <div>

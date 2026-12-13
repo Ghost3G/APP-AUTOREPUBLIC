@@ -154,7 +154,7 @@ export default function AddTechnicianModal({ isOpen, employee, onClose, onSucces
               {field('Nom complet *', <input required className="modal-input" value={formData.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom et prénom" />)}
               {field('Numéro employé', <input className="modal-input" value={formData.employee_number || ''} onChange={(e) => set({ employee_number: e.target.value })} placeholder="Laissé vide = numéro automatique" />)}
               {field('Téléphone', <input className="modal-input" value={formData.phone || ''} onChange={(e) => set({ phone: e.target.value })} placeholder="+243 …" />)}
-              {field('E-mail', <input type="email" className="modal-input" value={formData.email || ''} onChange={(e) => set({ email: e.target.value })} placeholder="nom@autorepublic.com" />)}
+              {field('E-mail', <input type="email" className="modal-input" value={formData.email || ''} onChange={(e) => set({ email: e.target.value })} placeholder="nom@autorechange.com" />)}
               {field('Pièce d\'identité', <input className="modal-input" value={formData.id_document || ''} onChange={(e) => set({ id_document: e.target.value })} placeholder="Carte d'électeur, passeport…" />)}
               {field('Adresse', <input className="modal-input" value={formData.address || ''} onChange={(e) => set({ address: e.target.value })} placeholder="Quartier, commune" />)}
             </div>

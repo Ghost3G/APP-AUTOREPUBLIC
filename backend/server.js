@@ -349,20 +349,23 @@ db.serialize(() => {
   db.get("SELECT COUNT(*) AS count FROM users", (err, row) => {
     if (row && row.count === 0) {
       db.run(`INSERT INTO users (name, email, password, role, site_affectation) VALUES 
-        ('Admin', 'admin@autorepublic.com', 'password123', 'ADMIN', 'Tous'),
-        ('Réception Showroom', 'reception@autorepublic.com', 'password123', 'RECEPTIONNISTE', 'Showroom'),
-        ('Technicien Garage', 'tech@autorepublic.com', 'password123', 'TECHNICIEN', 'Garage Limete')
+        ('Admin', 'admin@autorechange.com', 'password123', 'ADMIN', 'Tous'),
+        ('Réception Showroom', 'reception@autorechange.com', 'password123', 'RECEPTIONNISTE', 'Showroom'),
+        ('Technicien Garage', 'tech@autorechange.com', 'password123', 'TECHNICIEN', 'Garage Limete')
       `);
     }
   });
 
   // Aligner l'email admin avec l'interface de connexion
   db.run(
-    `UPDATE users SET email = 'admin@autorepublic.com' WHERE email = 'admin@example.com'`
+    `UPDATE users SET email = REPLACE(email, '@autorepublic.com', '@autorechange.com') WHERE email LIKE '%@autorepublic.com'`
+  );
+  db.run(
+    `UPDATE users SET email = 'admin@autorechange.com' WHERE email = 'admin@example.com'`
   );
   db.run(
     `INSERT OR IGNORE INTO users (name, email, password, role, site_affectation) VALUES
-      ('Admin', 'admin@autorepublic.com', 'password123', 'ADMIN', 'Tous')`
+      ('Admin', 'admin@autorechange.com', 'password123', 'ADMIN', 'Tous')`
   );
 
   db.run(`UPDATE users SET role = 'RECEPTIONNISTE' WHERE UPPER(role) = 'AGENT'`);
@@ -371,11 +374,11 @@ db.serialize(() => {
   db.run(`UPDATE users SET site_affectation = 'garage_gombe' WHERE site_affectation IN ('Garage Gombe', 'Kimpwanza')`);
   db.run(
     `INSERT OR IGNORE INTO users (name, email, password, role, site_affectation) VALUES
-      ('Admin Gombe', 'admin.gombe@autorepublic.com', 'password123', 'ADMIN_SITE', 'showroom'),
-      ('Admin Limete', 'admin.limete@autorepublic.com', 'password123', 'ADMIN_SITE', 'garage_limete'),
-      ('Admin Kimpwanza', 'admin.kimpwanza@autorepublic.com', 'password123', 'ADMIN_SITE', 'garage_gombe'),
-      ('Admin Lubumbashi', 'admin.lubumbashi@autorepublic.com', 'password123', 'ADMIN_SITE', 'garage_lubumbashi'),
-      ('Admin Kolwezi', 'admin.kolwezi@autorepublic.com', 'password123', 'ADMIN_SITE', 'garage_kolwezi')`
+      ('Admin Gombe', 'admin.gombe@autorechange.com', 'password123', 'ADMIN_SITE', 'showroom'),
+      ('Admin Limete', 'admin.limete@autorechange.com', 'password123', 'ADMIN_SITE', 'garage_limete'),
+      ('Admin Kimpwanza', 'admin.kimpwanza@autorechange.com', 'password123', 'ADMIN_SITE', 'garage_gombe'),
+      ('Admin Lubumbashi', 'admin.lubumbashi@autorechange.com', 'password123', 'ADMIN_SITE', 'garage_lubumbashi'),
+      ('Admin Kolwezi', 'admin.kolwezi@autorechange.com', 'password123', 'ADMIN_SITE', 'garage_kolwezi')`
   );
 
   // Seed vehicles if not exists
@@ -541,7 +544,7 @@ migratePlaintextPasswords();
 
 // --- AUTH ROUTES ---
 const LOGIN_EMAIL_ALIASES = {
-  'admin@example.com': 'admin@autorepublic.com',
+  'admin@example.com': 'admin@autorechange.com',
 };
 
 app.post('/auth/login', async (req, res) => {
@@ -552,7 +555,10 @@ app.post('/auth/login', async (req, res) => {
   }
 
   try {
-    const resolvedEmail = LOGIN_EMAIL_ALIASES[email] || email;
+    const resolvedEmail = (LOGIN_EMAIL_ALIASES[email] || email).replace(
+      /@autorepublic\.com$/i,
+      '@autorechange.com'
+    );
     const user = await dbGet('SELECT * FROM users WHERE LOWER(email) = ?', [resolvedEmail]);
     if (!user) return res.status(401).json({ error: 'Utilisateur introuvable' });
 
@@ -712,13 +718,13 @@ app.post('/setup', async (req, res) => {
     const hashed = await hashPassword('password123');
     await dbRun(
       `INSERT INTO users (name, email, password, role, site_affectation) VALUES (?, ?, ?, ?, ?)`,
-      ['Administrateur', 'admin@autorepublic.com', hashed, 'SUPER_ADMIN', 'Tous']
+      ['Administrateur', 'admin@autorechange.com', hashed, 'SUPER_ADMIN', 'Tous']
     );
 
     res.status(201).json({
       success: true,
       message: 'Base de données initialisée avec succès',
-      data: { adminUser: { email: 'admin@autorepublic.com', role: 'SUPER_ADMIN' } },
+      data: { adminUser: { email: 'admin@autorechange.com', role: 'SUPER_ADMIN' } },
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -16,7 +16,7 @@ test('hashPassword + verifyPassword', async () => {
 });
 
 test('signToken + verifyToken', async () => {
-  const user = { id: 1, email: 'admin@autorepublic.com', role: 'SUPER_ADMIN' };
+  const user = { id: 1, email: 'admin@autorechange.com', role: 'SUPER_ADMIN' };
   const token = signToken(user);
   const payload = verifyToken(token);
   assert.equal(payload.sub, 1);

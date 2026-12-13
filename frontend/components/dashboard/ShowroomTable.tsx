@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, Edit2, Trash2 } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { Vehicle } from '@/types';
 import { apiFetch, fetchShowroomVehicles } from '@/src/lib/api';
@@ -147,7 +148,8 @@ export default function ShowroomTable({
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold">
+                          <p className="flex items-center gap-2 font-semibold">
+                            <BrandLogo name={vehicle.brand} size={16} />
                             {vehicle.brand} {vehicle.model}
                           </p>
                           <p className="text-xs text-brand-muted">VIN {vehicle.vin}</p>
