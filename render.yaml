@@ -38,7 +38,8 @@ services:
     plan: starter
     region: frankfurt
     rootDir: frontend
-    buildCommand: npm install && npm run build
+    # --include=dev : NODE_ENV=production sinon omet typescript/types au build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /auth/login
     envVars:
@@ -46,6 +47,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: '20'
+      - key: NPM_CONFIG_PRODUCTION
+        value: 'false'
       - key: NEXT_PUBLIC_API_URL
         fromService:
           name: autorechange-api
