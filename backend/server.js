@@ -522,8 +522,18 @@ const dbRun = (query, params = []) => {
 const authenticate = createAuthMiddleware(dbGet);
 app.use(authenticate);
 
+app.get('/', (_req, res) => {
+  const web = process.env.FRONTEND_ORIGIN || 'https://autorechange-web.onrender.com';
+  res.json({
+    ok: true,
+    service: 'autorechange-api',
+    message: 'Ceci est l’API. Ouvrez le site web pour vous connecter.',
+    web,
+  });
+});
+
 app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'auto-republic-api' });
+  res.json({ ok: true, service: 'autorechange-api' });
 });
 
 async function migratePlaintextPasswords() {

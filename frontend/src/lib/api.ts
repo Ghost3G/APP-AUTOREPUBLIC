@@ -2,8 +2,15 @@ import type { Vehicle, RepairTicket } from '@/types';
 import { isShowroomVehicle } from '@/src/lib/vehicleFilters';
 import { readViewSite } from '@/src/lib/sites';
 
-/** Base URL backend Express — utilisé par les routes API Next.js (proxy, login) */
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+/**
+ * Base URL backend Express.
+ * Serveur : API_URL (runtime Render) puis NEXT_PUBLIC_API_URL.
+ * Navigateur (Socket.IO) : NEXT_PUBLIC_API_URL (inliné au build).
+ */
+export const API_BASE =
+  (typeof window === 'undefined'
+    ? process.env.API_URL || process.env.NEXT_PUBLIC_API_URL
+    : process.env.NEXT_PUBLIC_API_URL) || 'http://localhost:3333';
 
 /** Chemin proxy same-origin — le cookie httpOnly est injecté côté serveur */
 export function apiUrl(path: string): string {
