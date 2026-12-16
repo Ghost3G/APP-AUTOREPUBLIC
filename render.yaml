@@ -39,15 +39,13 @@ services:
     region: frankfurt
     rootDir: frontend
     buildCommand: npm install && npm run build
-    startCommand: npx next start -H 0.0.0.0 -p $PORT
+    startCommand: npm run start
     healthCheckPath: /auth/login
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: '20'
-      - key: HOSTNAME
-        value: '0.0.0.0'
       - key: NEXT_PUBLIC_API_URL
         fromService:
           name: autorechange-api
