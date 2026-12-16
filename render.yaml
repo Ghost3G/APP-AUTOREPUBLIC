@@ -9,7 +9,8 @@ services:
     plan: starter
     region: frankfurt
     rootDir: backend
-    buildCommand: npm install --legacy-peer-deps
+    # Rebuild sqlite3 from source: prebuilds need GLIBC ≥ 2.38, Render is older
+    buildCommand: npm install --legacy-peer-deps && npm rebuild sqlite3 --build-from-source
     startCommand: node server.js
     healthCheckPath: /health
     disk:
